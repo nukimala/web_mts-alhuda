@@ -234,11 +234,16 @@ ob_start();
 </div>
 
 <div class="card">
-    <form method="get" action="<?= base_url('admin/kontak') ?>" class="toolbar">
+    <form method="get" action="<?= base_url('admin/kontak') ?>" class="toolbar" id="kontakSearchForm">
         <input type="hidden" name="status" value="<?= e($currentStatus) ?>">
         <div class="field-inline" style="min-width:260px">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input type="text" name="q" value="<?= e($currentQ) ?>" placeholder="Cari nama, email, telepon, subjek, isi...">
+            <input type="text"
+                   id="kontakSearchInput"
+                   name="q"
+                   value="<?= e($currentQ) ?>"
+                   placeholder="Cari nama, email, telepon, subjek, isi..."
+                   autocomplete="off">
         </div>
 
         <button type="submit" class="btn btn-outline btn-sm">Cari</button>
@@ -268,7 +273,7 @@ ob_start();
                 <tr>
                     <td colspan="6" style="padding:36px 16px;text-align:center;color:#6B7280">
                         <svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:#94A3B8;fill:none;stroke-width:1.8;margin:0 auto 8px;display:block"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                        <b>Belum ada pesan kontak yang sesuai filter.</b>
+                        <b><?= $currentQ !== '' ? 'Tidak ada pesan yang cocok dengan "' . e($currentQ) . '".' : 'Belum ada pesan kontak yang sesuai filter.' ?></b>
                     </td>
                 </tr>
             <?php else: ?>

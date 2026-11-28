@@ -167,6 +167,10 @@ class Kontak
     /**
      * Ambil daftar pesan masuk dengan filter status, pencarian, dan paginasi.
      *
+     * CATATAN PENTING: setiap placeholder bernama harus UNIK dalam satu query.
+     * PDO (native prepare) menolak nama placeholder yang sama dipakai berulang
+     * (error SQLSTATE[HY093]), karena itu pencarian memakai :q_nama, :q_email, dst.
+     *
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, limit: int, total_pages: int}
      */
     public function paginateMessages(string $status = 'semua', string $search = '', int $page = 1, int $limit = 15): array
@@ -184,8 +188,21 @@ class Kontak
 
         $search = trim($search);
         if ($search !== '') {
-            $where[] = '(p.nama LIKE :q OR p.email LIKE :q OR p.telepon LIKE :q OR p.subjek LIKE :q OR p.pesan LIKE :q)';
-            $params[':q'] = '%' . $search . '%';
+            $where[] = '(p.nama LIKE :q_nama
+                      OR p.email LIKE :q_email
+                      OR p.telepon LIKE :q_telepon
+                      OR p.subjek LIKE :q_subjek
+                      OR p.pesan LIKE :q_pesan)';
+
+            // Escape karakter khusus LIKE agar pencarian "%" atau "_" tidak dianggap wildcard
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $like = '%' . $escaped . '%';
+
+            $params[':q_nama'] = $like;
+            $params[':q_email'] = $like;
+            $params[':q_telepon'] = $like;
+            $params[':q_subjek'] = $like;
+            $params[':q_pesan'] = $like;
         }
 
         $whereSql = 'WHERE ' . implode(' AND ', $where);
