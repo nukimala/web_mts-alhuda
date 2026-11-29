@@ -52,6 +52,100 @@ class AdminFasilitasController
         }
     }
 
+    /**
+     * Validasi berkas foto fasilitas.
+     *
+     * @return array{path: string, error: string|null}
+     */
+    private function handleImageUpload(string $field, string $fallback): array
+    {
+        $fallback = trim($fallback);
+
+        if (!isset($_FILES[$field]) || !is_array($_FILES[$field])) {
+            return ['path' => $fallback, 'error' => null];
+        }
+
+        $file = $_FILES[$field];
+        $errorCode = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        $name = trim((string) ($file['name'] ?? ''));
+
+        // Tidak ada berkas yang dipilih: path manual / path lama yang dipakai.
+        if ($errorCode === UPLOAD_ERR_NO_FILE && $name === '') {
+            return ['path' => $fallback, 'error' => null];
+        }
+
+        if ($errorCode !== UPLOAD_ERR_OK) {
+            $messages = [
+                UPLOAD_ERR_INI_SIZE   => 'Ukuran foto melebihi batas unggahan server.',
+                UPLOAD_ERR_FORM_SIZE  => 'Ukuran foto melebihi batas formulir.',
+                UPLOAD_ERR_PARTIAL    => 'Foto hanya terunggah sebagian. Silakan coba lagi.',
+                UPLOAD_ERR_NO_FILE    => 'Foto belum dipilih.',
+                UPLOAD_ERR_NO_TMP_DIR => 'Folder sementara unggahan tidak tersedia.',
+                UPLOAD_ERR_CANT_WRITE => 'Foto gagal ditulis ke server.',
+                UPLOAD_ERR_EXTENSION  => 'Ekstensi PHP menghentikan proses unggahan.',
+            ];
+
+            return [
+                'path' => $fallback,
+                'error' => $messages[$errorCode] ?? 'Foto gagal diunggah. Silakan coba lagi.',
+            ];
+        }
+
+        $tmpName = (string) ($file['tmp_name'] ?? '');
+        $size = (int) ($file['size'] ?? 0);
+        $allowed = [
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png'  => 'image/png',
+            'webp' => 'image/webp',
+        ];
+
+        if ($size <= 0 || $size > 5 * 1024 * 1024) {
+            return ['path' => $fallback, 'error' => 'Ukuran foto maksimal 5 MB.'];
+        }
+
+        if ($tmpName === '' || !is_uploaded_file($tmpName)) {
+            return ['path' => $fallback, 'error' => 'Berkas unggahan tidak valid.'];
+        }
+
+        // Cek isi berkas, bukan hanya ekstensi dari nama file.
+        $imageInfo = @getimagesize($tmpName);
+        $mime = is_array($imageInfo) ? (string) ($imageInfo['mime'] ?? '') : '';
+        if ($mime === '' && function_exists('finfo_open')) {
+            $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+            if ($finfo !== false) {
+                $mime = (string) finfo_file($finfo, $tmpName);
+                finfo_close($finfo);
+            }
+        }
+
+        $expectedExt = array_search($mime, $allowed, true);
+        if ($expectedExt === false) {
+            return ['path' => $fallback, 'error' => 'Format foto tidak didukung. Gunakan JPG, PNG, atau WebP.'];
+        }
+
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        if ($ext !== $expectedExt && !($expectedExt === 'jpeg' && $ext === 'jpg')) {
+            return ['path' => $fallback, 'error' => 'Ekstensi berkas tidak sesuai dengan isi foto.'];
+        }
+
+        if ($ext === 'jpeg') {
+            $ext = 'jpg';
+        }
+
+        $targetDir = __DIR__ . '/../../public/uploads/fasilitas';
+        if (!is_dir($targetDir) && !mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+            return ['path' => $fallback, 'error' => 'Folder unggahan fasilitas tidak dapat disiapkan.'];
+        }
+
+        $filename = 'fasilitas_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        if (!move_uploaded_file($tmpName, $targetDir . '/' . $filename)) {
+            return ['path' => $fallback, 'error' => 'Foto gagal disimpan. Silakan coba lagi.'];
+        }
+
+        return ['path' => 'uploads/fasilitas/' . $filename, 'error' => null];
+    }
+
     public function index(): void
     {
         $user = $this->guard();
@@ -145,19 +239,14 @@ class AdminFasilitasController
             return;
         }
 
-        if (isset($_FILES['image_file']) && $_FILES['image_file']['error'] === UPLOAD_ERR_OK) {
-            $ext = strtolower(pathinfo($_FILES['image_file']['name'], PATHINFO_EXTENSION));
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-                $targetDir = __DIR__ . '/../../public/uploads/fasilitas';
-                if (!is_dir($targetDir)) {
-                    mkdir($targetDir, 0755, true);
-                }
-                $filename = 'fasilitas_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-                if (move_uploaded_file($_FILES['image_file']['tmp_name'], $targetDir . '/' . $filename)) {
-                    $imagePath = 'uploads/fasilitas/' . $filename;
-                }
-            }
+        $upload = $this->handleImageUpload('image_file', $imagePath);
+        if ($upload['error'] !== null) {
+            $_SESSION['_flash_error'] = $upload['error'];
+            $_SESSION['_flash_old'] = $_POST;
+            header('Location: ' . base_url('admin/fasilitas/create'));
+            return;
         }
+        $imagePath = $upload['path'];
 
         $pdo = Database::connection();
 
@@ -257,19 +346,14 @@ class AdminFasilitasController
             return;
         }
 
-        if (isset($_FILES['image_file']) && $_FILES['image_file']['error'] === UPLOAD_ERR_OK) {
-            $ext = strtolower(pathinfo($_FILES['image_file']['name'], PATHINFO_EXTENSION));
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-                $targetDir = __DIR__ . '/../../public/uploads/fasilitas';
-                if (!is_dir($targetDir)) {
-                    mkdir($targetDir, 0755, true);
-                }
-                $filename = 'fasilitas_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-                if (move_uploaded_file($_FILES['image_file']['tmp_name'], $targetDir . '/' . $filename)) {
-                    $imagePath = 'uploads/fasilitas/' . $filename;
-                }
-            }
+        $upload = $this->handleImageUpload('image_file', $imagePath);
+        if ($upload['error'] !== null) {
+            $_SESSION['_flash_error'] = $upload['error'];
+            $_SESSION['_flash_old'] = $_POST;
+            header('Location: ' . base_url("admin/fasilitas/edit/{$id}"));
+            return;
         }
+        $imagePath = $upload['path'];
 
         $category = $icon !== '' ? $icon : 'Sarana Pembelajaran';
         $slug = $this->slugFor($name, $id);

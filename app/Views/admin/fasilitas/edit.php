@@ -60,6 +60,7 @@ $old = $data['old'] ?? [];
                     </div>
                 <?php endif; ?>
                 <input type="file" name="image_file" accept="image/png,image/jpeg,image/webp" style="margin-bottom:8px">
+                <div class="hint">Format JPG, PNG, atau WebP, maksimal 5 MB.</div>
                 <div class="hint">Atau path/URL gambar:</div>
                 <input type="text" name="image_path" value="<?= htmlspecialchars($old['image_path'] ?? $facility['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
             </div>

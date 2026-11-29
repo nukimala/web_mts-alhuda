@@ -54,6 +54,7 @@ $old = $data['old'] ?? [];
             <div class="field">
                 <label>Foto Fasilitas</label>
                 <input type="file" name="image_file" accept="image/png,image/jpeg,image/webp" style="margin-bottom:8px">
+                <div class="hint">Format JPG, PNG, atau WebP, maksimal 5 MB.</div>
                 <div class="hint">Atau path gambar relatif:</div>
                 <input type="text" name="image_path" value="<?= htmlspecialchars($old['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="assets/images/fasilitas.jpg">
             </div>
