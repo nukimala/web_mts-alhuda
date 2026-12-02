@@ -1,51 +1,30 @@
 <?php
 
-require_once __DIR__ . '/../Support/Database.php';
+require_once __DIR__ . '/../Models/Berita.php';
 
 class BeritaController
 {
+    private Berita $berita;
+
+    public function __construct()
+    {
+        $this->berita = new Berita();
+    }
+
     public function index(): void
     {
-        $pdo = Database::connection();
-
-        $page = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 6;
-        $offset = ($page - 1) * $perPage;
+        $page = max(1, (int) ($_GET['page'] ?? 1));
         $q = trim($_GET['q'] ?? '');
 
-        $where = ["p.status = 'published'", "p.deleted_at IS NULL"];
-        $params = [];
-
-        if ($q !== '') {
-            $where[] = "(p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ?)";
-            $params[] = "%$q%";
-            $params[] = "%$q%";
-            $params[] = "%$q%";
-        }
-
-        $whereSql = implode(' AND ', $where);
-
-        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM berita p WHERE {$whereSql}");
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
-
-        $stmt = $pdo->prepare("SELECT p.*, u.name as author_name 
-                                FROM berita p 
-                                LEFT JOIN pengguna u ON u.id = p.author_id 
-                                WHERE {$whereSql} 
-                                ORDER BY p.is_featured DESC, p.published_at DESC 
-                                LIMIT {$perPage} OFFSET {$offset}");
-        $stmt->execute($params);
-        $posts = $stmt->fetchAll();
-
-        $totalPages = max(1, (int) ceil($total / $perPage));
+        $result = $this->berita->paginate($q, $page, $perPage);
 
         $data = [
             'title' => 'Berita, Prestasi & Pengumuman | MTs Al-Huda Gondang',
-            'posts' => $posts,
+            'posts' => $result['posts'],
             'page' => $page,
-            'total_pages' => $totalPages,
-            'total' => $total,
+            'total_pages' => max(1, (int) ceil($result['total'] / $perPage)),
+            'total' => $result['total'],
             'q' => $q,
         ];
 
@@ -54,15 +33,7 @@ class BeritaController
 
     public function detail(string $slug = ''): void
     {
-        $pdo = Database::connection();
-
-        $stmt = $pdo->prepare("SELECT p.*, u.name as author_name 
-                                FROM berita p 
-                                LEFT JOIN pengguna u ON u.id = p.author_id 
-                                WHERE p.slug = ? AND p.status = 'published' AND p.deleted_at IS NULL 
-                                LIMIT 1");
-        $stmt->execute([$slug]);
-        $post = $stmt->fetch();
+        $post = $this->berita->findPublishedBySlug($slug);
 
         if (!$post) {
             http_response_code(404);
@@ -70,22 +41,12 @@ class BeritaController
             return;
         }
 
-        // Tambah view counter. Skema produksi hanya punya `views_count`.
-        try {
-            $pdo->prepare("UPDATE berita SET views_count = views_count + 1 WHERE id = ?")->execute([$post['id']]);
-        } catch (Throwable $e) {
-            // Penghitung tampilan tidak boleh menggagalkan halaman.
-        }
-
-        // Berita terbaru lainnya
-        $otherStmt = $pdo->prepare("SELECT * FROM berita WHERE id != ? AND status = 'published' AND deleted_at IS NULL ORDER BY published_at DESC LIMIT 3");
-        $otherStmt->execute([$post['id']]);
-        $otherPosts = $otherStmt->fetchAll();
+        $this->berita->incrementViews((int) $post['id']);
 
         $data = [
             'title' => $post['title'] . ' | MTs Al-Huda Gondang',
             'post' => $post,
-            'other_posts' => $otherPosts,
+            'other_posts' => $this->berita->latestExcept((int) $post['id'], 3),
         ];
 
         require_once __DIR__ . '/../Views/berita/detail.php';
