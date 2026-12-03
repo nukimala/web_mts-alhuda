@@ -41,7 +41,6 @@ ob_start();
             </div>
         <?php endif; ?>
 
-        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
         <?php if (!empty($data['q']) || !empty($data['album'])): ?>
             <a href="<?= base_url('admin/galeri') ?>" class="btn btn-ghost btn-sm">Reset</a>
         <?php endif; ?>

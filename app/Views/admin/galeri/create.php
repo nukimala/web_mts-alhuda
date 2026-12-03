@@ -1,10 +1,13 @@
 <?php
+
 ob_start();
 $old = $data['old'] ?? [];
 ?>
 
 <div class="breadcrumb">
-    <a href="<?= base_url('admin') ?>">Panel Admin</a> / <a href="<?= base_url('admin/galeri') ?>">Galeri</a> / <b>Tambah Foto</b>
+    <a href="<?= base_url('admin') ?>">Panel Admin</a> / <a href="<?= base_url(
+        'admin/galeri',
+    ) ?>">Galeri</a> / <b>Tambah Foto</b>
 </div>
 
 <div class="page-head">
@@ -30,23 +33,47 @@ $old = $data['old'] ?? [];
     <div class="card card-pad">
         <div class="field">
             <label for="title">Judul Foto / Kegiatan <span class="req">*</span></label>
-            <input type="text" id="title" name="title" value="<?= htmlspecialchars($old['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required placeholder="Contoh: Upacara Bendera Hari Santri">
+            <input type="text" id="title" name="title" value="<?= htmlspecialchars(
+                $old['title'] ?? '',
+                ENT_QUOTES,
+                'UTF-8',
+            ) ?>" required placeholder="Contoh: Upacara Bendera Hari Santri">
         </div>
 
         <div class="field">
-            <label for="album">Album Kegiatan</label>
-            <select id="album" name="album" style="margin-bottom:8px">
-                <option value="">-- Pilih Album yang Ada atau Ketik Baru di Bawah --</option>
-                <?php foreach (($data['albums'] ?? []) as $alb): ?>
-                    <option value="<?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?>" <?= ($old['album'] ?? '') === $alb ? 'selected' : '' ?>><?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?></option>
-                <?php endforeach; ?>
-            </select>
-            <input type="text" name="new_album" value="<?= htmlspecialchars($old['new_album'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="Atau tulis nama album baru di sini...">
-        </div>
+    <label for="album">Album Kegiatan <span class="req">*</span></label>
+
+    <select id="album" name="album" style="margin-bottom:8px">
+        <option value="">-- Pilih Album yang Ada atau Ketik Baru di Bawah --</option>
+
+        <?php foreach ($data['albums'] ?? [] as $alb): ?>
+            <option value="<?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?>"
+                <?= ($old['album'] ?? '') === $alb ? 'selected' : '' ?>>
+                <?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+
+    <input
+        type="text"
+        id="new_album"
+        name="new_album"
+        value="<?= htmlspecialchars($old['new_album'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+        placeholder="Atau tulis nama album baru di sini..."
+    >
+
+    <small id="albumError" style="display:none;color:#dc2626;margin-top:6px">
+        Silakan pilih atau masukkan Album Kegiatan terlebih dahulu!
+    </small>
+</div>
 
         <div class="field">
             <label for="caption">Keterangan / Caption Foto</label>
-            <textarea id="caption" name="caption" style="min-height:90px" placeholder="Penjelasan singkat suasana atau orang dalam foto..."><?= htmlspecialchars($old['caption'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+            <textarea id="caption" name="caption" style="min-height:90px" placeholder="Penjelasan singkat suasana atau orang dalam foto..."><?= htmlspecialchars(
+                $old['caption'] ?? '',
+                ENT_QUOTES,
+                'UTF-8',
+            ) ?></textarea>
         </div>
     </div>
 
@@ -60,17 +87,30 @@ $old = $data['old'] ?? [];
                 <label>Berkas Foto <span class="req">*</span></label>
                 <input type="file" name="image_file" accept="image/png,image/jpeg,image/webp" style="margin-bottom:8px">
                 <div class="hint">Atau masukkan path gambar relatif:</div>
-                <input type="text" name="image_path" value="<?= htmlspecialchars($old['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="assets/images/foto.jpg">
+                <input type="text" name="image_path" value="<?= htmlspecialchars(
+                    $old['image_path'] ?? '',
+                    ENT_QUOTES,
+                    'UTF-8',
+                ) ?>" placeholder="assets/images/foto.jpg">
             </div>
 
             <div class="field">
                 <label for="sort_order">Nomor Urutan Tampil</label>
-                <input type="number" id="sort_order" name="sort_order" value="<?= htmlspecialchars($old['sort_order'] ?? '0', ENT_QUOTES, 'UTF-8') ?>">
+                <input
+    type="number"
+    id="sort_order"
+    name="sort_order"
+    min="1"
+    required
+    value="<?= htmlspecialchars($old['sort_order'] ?? '1', ENT_QUOTES, 'UTF-8') ?>"
+>
             </div>
 
             <div class="field">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-                    <input type="checkbox" name="is_active" value="1" <?= ($old['is_active'] ?? '1') === '1' ? 'checked' : '' ?>>
+                    <input type="checkbox" name="is_active" value="1" <?= ($old['is_active'] ?? '1') === '1'
+                        ? 'checked'
+                        : '' ?>>
                     <span>Aktif &amp; Tampilkan di Halaman Publik</span>
                 </label>
             </div>
@@ -82,6 +122,9 @@ $old = $data['old'] ?? [];
     </div>
 </form>
 
+<script src="<?= base_url('assets/js/galeri.js') ?>"></script>
+
 <?php
+
 $data['content'] = ob_get_clean();
 require_once __DIR__ . '/../../layouts/admin.php';
