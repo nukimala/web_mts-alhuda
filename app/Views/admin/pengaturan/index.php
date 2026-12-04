@@ -94,7 +94,7 @@ $tab = $data['tab'] ?? 'identitas';
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
                 <div>
                     <b>Sinkronisasi Aplikasi Mobile MADRASAHKU:</b>
-                    Pengaturan di bawah ini menjadi acuan waktu server dan validasi radius GPS ketika guru melakukan presensi kehadiran melalui aplikasi Flutter. Nilai dipublikasikan secara otomatis ke <code>/api/v1/settings/public</code>.
+                    Seluruh pengaturan di halaman ini langsung dipakai aplikasi Flutter: jam mulai check-in, batas keterlambatan, jam mulai check-out, titik &amp; radius GPS, serta status presensi mobile. Nilai dikirim lewat <code>/api/v1/attendance/today</code> dan juga dipublikasikan ke <code>/api/v1/settings/public</code>.
                 </div>
             </div>
 
@@ -104,20 +104,20 @@ $tab = $data['tab'] ?? 'identitas';
                     
                     <div class="field">
                         <label for="attendance_check_in_time">Jam Mulai Masuk Presensi</label>
-                        <input type="time" id="attendance_check_in_time" name="attendance_check_in_time" value="<?= htmlspecialchars($settings['attendance_check_in_time'] ?? '06:30', ENT_QUOTES, 'UTF-8') ?>">
-                        <div class="hint">Waktu dimulainya jendela check-in kehadiran guru di pagi hari.</div>
+                        <input type="time" id="attendance_check_in_time" name="attendance_check_in_time" value="<?= htmlspecialchars($settings['attendance_check_in_time'] ?? '06:30', ENT_QUOTES, 'UTF-8') ?>" required>
+                        <div class="hint">Waktu dimulainya jendela check-in kehadiran guru. Sebelum jam ini, aplikasi menolak presensi datang.</div>
                     </div>
 
                     <div class="field">
                         <label for="attendance_late_tolerance">Batas Toleransi Terlambat (Menit)</label>
-                        <input type="number" id="attendance_late_tolerance" name="attendance_late_tolerance" value="<?= htmlspecialchars($settings['attendance_late_tolerance'] ?? '15', ENT_QUOTES, 'UTF-8') ?>">
-                        <div class="hint">Check-in setelah (Jam Masuk + Toleransi) otomatis berstatus <b>Terlambat</b>.</div>
+                        <input type="number" min="0" max="1440" id="attendance_late_tolerance" name="attendance_late_tolerance" value="<?= htmlspecialchars($settings['attendance_late_tolerance'] ?? '15', ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="hint">Check-in setelah (Jam Masuk + Toleransi) otomatis berstatus <b>Terlambat</b>. Berlaku di aplikasi dan server.</div>
                     </div>
 
                     <div class="field">
                         <label for="attendance_check_out_time">Jam Mulai Presensi Pulang (Check-out)</label>
-                        <input type="time" id="attendance_check_out_time" name="attendance_check_out_time" value="<?= htmlspecialchars($settings['attendance_check_out_time'] ?? '14:00', ENT_QUOTES, 'UTF-8') ?>">
-                        <div class="hint">Waktu guru dapat melakukan presensi keluar pulang di aplikasi.</div>
+                        <input type="time" id="attendance_check_out_time" name="attendance_check_out_time" value="<?= htmlspecialchars($settings['attendance_check_out_time'] ?? '14:00', ENT_QUOTES, 'UTF-8') ?>" required>
+                        <div class="hint">Waktu guru dapat melakukan presensi keluar pulang di aplikasi. Sebelum jam ini, tombol presensi pulang dinonaktifkan.</div>
                     </div>
                 </div>
 

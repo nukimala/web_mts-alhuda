@@ -250,6 +250,17 @@ class ApiAuthController
             $settings[(string) $row['setting_key']] = $row['setting_value'];
         }
 
+        // Pastikan aturan presensi selalu tersedia walau admin belum pernah
+        // menyimpan tab "Presensi & Mobile App".
+        $defaultSettings = (new Pengaturan())->getAllWithDefaults();
+        foreach ($defaultSettings as $key => $value) {
+            if (strpos($key, 'attendance_') === 0 || $key === 'contact_map_lat' || $key === 'contact_map_lng') {
+                if (!array_key_exists($key, $settings)) {
+                    $settings[$key] = $value;
+                }
+            }
+        }
+
         ApiResponse::ok(['pengaturan' => $settings]);
     }
 

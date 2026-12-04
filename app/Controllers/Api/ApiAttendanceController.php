@@ -159,6 +159,8 @@ class ApiAttendanceController
 
         $checkInStart = $settings['attendance_check_in_time'] ?? '06:30:00';
         $toleranceMinutes = (int) ($settings['attendance_late_tolerance'] ?? 15);
+        if ($toleranceMinutes < 0) $toleranceMinutes = 0;
+        if ($toleranceMinutes > 24 * 60) $toleranceMinutes = 24 * 60;
         $checkOutStart = $settings['attendance_check_out_time'] ?? '14:00:00';
         $location = $this->locationConfig($pdo, $settings);
         $mobileEnabled = (int) ($settings['attendance_mobile_enabled'] ?? 1) === 1;
@@ -304,10 +306,30 @@ class ApiAttendanceController
         $checkInStart = $settings['attendance_check_in_time'] ?? '06:30:00';
         $toleranceMinutes = (int) ($settings['attendance_late_tolerance'] ?? 15);
         $lateLimitTime = date('H:i:s', strtotime($checkInStart) + ($toleranceMinutes * 60));
+        $mobileEnabled = (int) ($settings['attendance_mobile_enabled'] ?? 1) === 1;
+
+        if (!$mobileEnabled) {
+            ApiResponse::error(
+                'MOBILE_DISABLED',
+                'Presensi melalui aplikasi sedang dinonaktifkan oleh admin madrasah.',
+                403
+            );
+            return;
+        }
 
         $status = 'hadir';
 
         if ($type === 'daily') {
+            // Jendela check-in mengikuti jam mulai dari pengaturan web admin.
+            if (strtotime($currentTime) < strtotime($checkInStart)) {
+                ApiResponse::error(
+                    'TOO_EARLY',
+                    'Presensi datang baru dibuka pukul ' . ApiFormat::time($checkInStart) . '.',
+                    422
+                );
+                return;
+            }
+
             // Cek apakah sudah check-in harian hari ini
             $existStmt = $pdo->prepare("SELECT id FROM presensi_guru WHERE teacher_id = ? AND attendance_date = ? AND attendance_type = 'daily' LIMIT 1");
             $existStmt->execute([$teacherId, $today]);
@@ -463,7 +485,35 @@ class ApiAttendanceController
         $teacherId = (int) $teacher['id'];
         $today = date('Y-m-d');
         $now = date('Y-m-d H:i:s');
+        $currentTime = date('H:i:s');
         $pdo = Database::connection();
+
+        // Aturan presensi mobile diambil langsung dari pengaturan web admin.
+        $settingsStmt = $pdo->query("SELECT setting_key, setting_value FROM pengaturan WHERE group_name = 'presensi'");
+        $settings = [];
+        foreach ($settingsStmt->fetchAll() as $s) {
+            $settings[$s['setting_key']] = $s['setting_value'];
+        }
+        $mobileEnabled = (int) ($settings['attendance_mobile_enabled'] ?? 1) === 1;
+        $checkOutStart = $settings['attendance_check_out_time'] ?? '14:00:00';
+
+        if (!$mobileEnabled) {
+            ApiResponse::error(
+                'MOBILE_DISABLED',
+                'Presensi melalui aplikasi sedang dinonaktifkan oleh admin madrasah.',
+                403
+            );
+            return;
+        }
+
+        if (strtotime($currentTime) < strtotime($checkOutStart)) {
+            ApiResponse::error(
+                'TOO_EARLY',
+                'Presensi pulang baru dibuka pukul ' . ApiFormat::time($checkOutStart) . '.',
+                422
+            );
+            return;
+        }
 
         // Cari record presensi harian hari ini
         $stmt = $pdo->prepare("SELECT id, check_in_at, check_out_at FROM presensi_guru WHERE teacher_id = ? AND attendance_date = ? AND attendance_type = 'daily' LIMIT 1");
