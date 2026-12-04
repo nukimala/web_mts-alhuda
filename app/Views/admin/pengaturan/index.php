@@ -127,18 +127,18 @@ $tab = $data['tab'] ?? 'identitas';
                     <div class="grid grid-2">
                         <div class="field">
                             <label for="attendance_lat">Latitude Madrasah</label>
-                            <input type="text" id="attendance_lat" name="attendance_lat" value="<?= htmlspecialchars($settings['attendance_lat'] ?? '-7.589123', ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="number" step="any" min="-90" max="90" id="attendance_lat" name="attendance_lat" value="<?= htmlspecialchars($settings['attendance_lat'] ?? '-7.606797', ENT_QUOTES, 'UTF-8') ?>">
                         </div>
                         <div class="field">
                             <label for="attendance_lng">Longitude Madrasah</label>
-                            <input type="text" id="attendance_lng" name="attendance_lng" value="<?= htmlspecialchars($settings['attendance_lng'] ?? '112.012345', ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="number" step="any" min="-180" max="180" id="attendance_lng" name="attendance_lng" value="<?= htmlspecialchars($settings['attendance_lng'] ?? '111.902016', ENT_QUOTES, 'UTF-8') ?>">
                         </div>
                     </div>
 
                     <div class="field">
                         <label for="attendance_radius_meters">Radius Toleransi Geofence (Meter)</label>
-                        <input type="number" id="attendance_radius_meters" name="attendance_radius_meters" value="<?= htmlspecialchars($settings['attendance_radius_meters'] ?? '100', ENT_QUOTES, 'UTF-8') ?>">
-                        <div class="hint">Jarak maksimal posisi guru dari titik koordinat madrasah (default: 100 meter).</div>
+                        <input type="number" min="1" max="5000" id="attendance_radius_meters" name="attendance_radius_meters" value="<?= htmlspecialchars($settings['attendance_radius_meters'] ?? '20', ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="hint">Jarak maksimal posisi guru dari titik koordinat madrasah (default: 20 meter).</div>
                     </div>
 
                     <div class="field">
@@ -148,6 +148,18 @@ $tab = $data['tab'] ?? 'identitas';
                             <option value="0" <?= ($settings['attendance_mobile_enabled'] ?? '1') === '0' ? 'selected' : '' ?>>Nonaktif : Hanya Presensi Operator Web</option>
                         </select>
                     </div>
+                </div>
+            </div>
+
+            <div class="field" style="margin-top:18px">
+                <label>Pilih Titik Lokasi di Peta</label>
+                <div id="attendance-map" style="height:280px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#eef3ee"></div>
+                <div class="hint" style="margin-top:8px">
+                    Klik peta atau geser pin untuk memindahkan titik madrasah. Nilai latitude, longitude, dan radius di atas otomatis diperbarui dan langsung dipakai aplikasi MADRASAHKU.
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+                    <button type="button" class="btn btn-outline btn-sm" id="attendance-use-my-location">Gunakan Lokasi Saya</button>
+                    <span id="attendance-map-status" class="hint" style="margin:0"></span>
                 </div>
             </div>
 
@@ -263,6 +275,123 @@ $tab = $data['tab'] ?? 'identitas';
         </div>
     </form>
 </div>
+
+<?php if ($tab === 'aplikasi'): ?>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+    var mapEl = document.getElementById('attendance-map');
+    var latInput = document.getElementById('attendance_lat');
+    var lngInput = document.getElementById('attendance_lng');
+    var radiusInput = document.getElementById('attendance_radius_meters');
+    var statusEl = document.getElementById('attendance-map-status');
+    var myLocationBtn = document.getElementById('attendance-use-my-location');
+
+    if (!mapEl || !latInput || !lngInput || !radiusInput || typeof L === 'undefined') {
+        return;
+    }
+
+    var defaultLat = -7.606797;
+    var defaultLng = 111.902016;
+
+    function parseNumber(input, fallback) {
+        var value = parseFloat((input.value || '').replace(',', '.'));
+        return isFinite(value) ? value : fallback;
+    }
+
+    function currentRadius() {
+        var radius = parseInt(radiusInput.value, 10);
+        return (!isFinite(radius) || radius <= 0) ? 20 : radius;
+    }
+
+    function setStatus(text) {
+        if (statusEl) statusEl.textContent = text || '';
+    }
+
+    var lat = parseNumber(latInput, defaultLat);
+    var lng = parseNumber(lngInput, defaultLng);
+    if (lat < -90 || lat > 90) lat = defaultLat;
+    if (lng < -180 || lng > 180) lng = defaultLng;
+
+    var map = L.map(mapEl, { scrollWheelZoom: true }).setView([lat, lng], 18);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    var marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+    var radiusCircle = L.circle([lat, lng], {
+        radius: currentRadius(),
+        color: '#15803D',
+        weight: 1,
+        fillColor: '#22C55E',
+        fillOpacity: 0.12
+    }).addTo(map);
+
+    function movePoint(latlng) {
+        marker.setLatLng(latlng);
+        radiusCircle.setLatLng(latlng);
+        latInput.value = latlng.lat.toFixed(6);
+        lngInput.value = latlng.lng.toFixed(6);
+        setStatus('Titik dipilih: ' + latlng.lat.toFixed(6) + ', ' + latlng.lng.toFixed(6));
+    }
+
+    function syncFromInputs() {
+        var newLat = parseNumber(latInput, lat);
+        var newLng = parseNumber(lngInput, lng);
+
+        if (newLat < -90 || newLat > 90 || newLng < -180 || newLng > 180) {
+            setStatus('Koordinat tidak valid. Latitude -90 s/d 90, longitude -180 s/d 180.');
+            return;
+        }
+
+        var latlng = L.latLng(newLat, newLng);
+        marker.setLatLng(latlng);
+        radiusCircle.setLatLng(latlng);
+        map.panTo(latlng);
+        setStatus('Titik disesuaikan dari input manual.');
+    }
+
+    map.on('click', function (event) {
+        movePoint(event.latlng);
+    });
+
+    marker.on('dragend', function () {
+        movePoint(marker.getLatLng());
+    });
+
+    latInput.addEventListener('change', syncFromInputs);
+    lngInput.addEventListener('change', syncFromInputs);
+    radiusInput.addEventListener('input', function () {
+        radiusCircle.setRadius(currentRadius());
+    });
+
+    if (myLocationBtn) {
+        myLocationBtn.addEventListener('click', function () {
+            if (!navigator.geolocation) {
+                setStatus('Browser tidak mendukung pembacaan lokasi.');
+                return;
+            }
+
+            setStatus('Membaca lokasi perangkat...');
+            navigator.geolocation.getCurrentPosition(function (position) {
+                var latlng = L.latLng(position.coords.latitude, position.coords.longitude);
+                map.setView(latlng, 19);
+                movePoint(latlng);
+                setStatus('Lokasi perangkat dipakai (akurasi sekitar ' + Math.round(position.coords.accuracy) + ' m).');
+            }, function () {
+                setStatus('Gagal membaca lokasi. Periksa izin lokasi pada browser.');
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        });
+    }
+
+    // Peta berada di dalam tab; pastikan ukurannya dihitung ulang.
+    setTimeout(function () { map.invalidateSize(); }, 250);
+})();
+</script>
+<?php endif; ?>
 
 <?php
 $data['content'] = ob_get_clean();

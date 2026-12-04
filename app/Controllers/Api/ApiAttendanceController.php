@@ -49,6 +49,86 @@ class ApiAttendanceController
     }
 
     /**
+     * Baca konfigurasi lokasi presensi yang aktif.
+     *
+     * Urutan sumber sama dengan tampilan form admin: pengaturan
+     * `attendance_lat`/`attendance_lng`, lalu koordinat kontak, lalu baris
+     * aktif `lokasi_sekolah` (yang juga menyimpan QR token). Dengan begitu
+     * titik yang terlihat di panel admin selalu sama dengan titik yang dipakai
+     * aplikasi mobile.
+     *
+     * @param array<string,mixed> $settings
+     * @return array{lat:?float,lng:?float,radius:int,configured:bool,name:?string,qr_token:?string}
+     */
+    private function locationConfig(PDO $pdo, array $settings): array
+    {
+        $latRaw = $settings['attendance_lat'] ?? null;
+        $lngRaw = $settings['attendance_lng'] ?? null;
+        $radiusRaw = $settings['attendance_radius_meters'] ?? null;
+
+        $lat = is_numeric($latRaw) ? (float) $latRaw : null;
+        $lng = is_numeric($lngRaw) ? (float) $lngRaw : null;
+        $radius = is_numeric($radiusRaw) && (int) $radiusRaw > 0 ? (int) $radiusRaw : 0;
+        $name = null;
+        $qrToken = null;
+
+        // Samakan dengan fallback Model Pengaturan: koordinat kontak dipakai
+        // lebih dulu sebelum data lokasi sekolah.
+        if ($lat === null && is_numeric($settings['contact_map_lat'] ?? null)) {
+            $lat = (float) $settings['contact_map_lat'];
+        }
+        if ($lng === null && is_numeric($settings['contact_map_lng'] ?? null)) {
+            $lng = (float) $settings['contact_map_lng'];
+        }
+
+        try {
+            $stmt = $pdo->query(
+                "SELECT nama_lokasi, qr_token, latitude, longitude, radius_meter
+                 FROM lokasi_sekolah
+                 WHERE is_active = 1
+                 ORDER BY id ASC
+                 LIMIT 1"
+            );
+            $location = $stmt->fetch();
+        } catch (PDOException $e) {
+            $location = false;
+        }
+
+        if (is_array($location)) {
+            $name = isset($location['nama_lokasi']) ? (string) $location['nama_lokasi'] : null;
+            $qrToken = isset($location['qr_token']) ? (string) $location['qr_token'] : null;
+
+            if ($lat === null && is_numeric($location['latitude'] ?? null)) {
+                $lat = (float) $location['latitude'];
+            }
+            if ($lng === null && is_numeric($location['longitude'] ?? null)) {
+                $lng = (float) $location['longitude'];
+            }
+            if ($radius <= 0 && isset($location['radius_meter']) && (int) $location['radius_meter'] > 0) {
+                $radius = (int) $location['radius_meter'];
+            }
+        }
+
+        if ($radius <= 0) {
+            // Samakan dengan nilai bawaan aplikasi & form admin.
+            $radius = 20;
+        }
+
+        // Dianggap terkonfigurasi bila server benar-benar punya titik yang bisa
+        // dipakai. Aplikasi hanya memakai nilai ini saat flag bernilai true.
+        $configured = $lat !== null && $lng !== null;
+
+        return [
+            'lat' => $lat,
+            'lng' => $lng,
+            'radius' => $radius,
+            'configured' => $configured,
+            'name' => $name,
+            'qr_token' => $qrToken,
+        ];
+    }
+
+    /**
      * GET /api/v1/attendance/today
      *
      * Mengembalikan status presensi harian hari ini, daftar jadwal mengajar hari ini,
@@ -80,9 +160,8 @@ class ApiAttendanceController
         $checkInStart = $settings['attendance_check_in_time'] ?? '06:30:00';
         $toleranceMinutes = (int) ($settings['attendance_late_tolerance'] ?? 15);
         $checkOutStart = $settings['attendance_check_out_time'] ?? '14:00:00';
-        $schoolLat = $settings['attendance_lat'] ?? $settings['contact_map_lat'] ?? null;
-        $schoolLng = $settings['attendance_lng'] ?? $settings['contact_map_lng'] ?? null;
-        $radiusMeters = (int) ($settings['attendance_radius_meters'] ?? 100);
+        $location = $this->locationConfig($pdo, $settings);
+        $mobileEnabled = (int) ($settings['attendance_mobile_enabled'] ?? 1) === 1;
 
         // Hitung batas terlambat harian (check_in_time + toleransi)
         $lateLimitTime = date('H:i:s', strtotime($checkInStart) + ($toleranceMinutes * 60));
@@ -157,13 +236,17 @@ class ApiAttendanceController
             'day_name'     => ApiFormat::dayName($dayOfWeek),
             'server_time'  => ApiFormat::iso(date('Y-m-d H:i:s')),
             'rules'        => [
-                'check_in_time'     => ApiFormat::time($checkInStart),
-                'late_limit_time'   => ApiFormat::time($lateLimitTime),
-                'check_out_time'    => ApiFormat::time($checkOutStart),
-                'tolerance_minutes' => $toleranceMinutes,
-                'school_latitude'   => $schoolLat !== null ? (float) $schoolLat : null,
-                'school_longitude'  => $schoolLng !== null ? (float) $schoolLng : null,
-                'radius_meters'     => $radiusMeters,
+                'check_in_time'        => ApiFormat::time($checkInStart),
+                'late_limit_time'      => ApiFormat::time($lateLimitTime),
+                'check_out_time'       => ApiFormat::time($checkOutStart),
+                'tolerance_minutes'    => $toleranceMinutes,
+                'school_latitude'      => $location['lat'],
+                'school_longitude'     => $location['lng'],
+                'radius_meters'        => $location['radius'],
+                'location_configured'  => $location['configured'],
+                'location_name'        => $location['name'],
+                'qr_token'             => $location['qr_token'],
+                'mobile_enabled'       => $mobileEnabled,
             ],
             'daily_attendance' => $dailyData,
             'schedules'        => $todaySchedules,

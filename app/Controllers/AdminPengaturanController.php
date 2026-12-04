@@ -128,6 +128,12 @@ class AdminPengaturanController
         // Simpan pembaruan secara terpusat melalui Model Pengaturan
         $this->pengaturanModel->updateBatch($_POST, $keys);
 
+        // Jaga agar tabel lokasi_sekolah (QR & GPS) tetap sejalan dengan
+        // pengaturan titik presensi yang baru disimpan.
+        if ($tab === 'aplikasi') {
+            $this->pengaturanModel->syncAttendanceLocation($_POST);
+        }
+
         Auth::log('pengaturan.update', 'pengaturan', null, "Memperbarui pengaturan situs tab {$tab}");
 
         $_SESSION['_flash_success'] = 'Seluruh pengaturan berhasil disimpan.';

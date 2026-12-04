@@ -48,9 +48,12 @@ class Pengaturan
         $settings['attendance_check_in_time'] = $settings['attendance_check_in_time'] ?? '06:30';
         $settings['attendance_late_tolerance'] = $settings['attendance_late_tolerance'] ?? '15';
         $settings['attendance_check_out_time'] = $settings['attendance_check_out_time'] ?? '14:00';
-        $settings['attendance_lat'] = $settings['attendance_lat'] ?? $settings['contact_map_lat'] ?? '-7.589123';
-        $settings['attendance_lng'] = $settings['attendance_lng'] ?? $settings['contact_map_lng'] ?? '112.012345';
-        $settings['attendance_radius_meters'] = $settings['attendance_radius_meters'] ?? '100';
+        // Titik bawaan mengikuti koordinat kontak yang sudah diatur admin.
+        // Bila belum ada sama sekali, pakai koordinat yang selama ini dipakai
+        // aplikasi mobile agar lokasi presensi tidak bergeser tanpa sengaja.
+        $settings['attendance_lat'] = $settings['attendance_lat'] ?? $settings['contact_map_lat'] ?? '-7.606797';
+        $settings['attendance_lng'] = $settings['attendance_lng'] ?? $settings['contact_map_lng'] ?? '111.902016';
+        $settings['attendance_radius_meters'] = $settings['attendance_radius_meters'] ?? '20';
         $settings['attendance_mobile_enabled'] = $settings['attendance_mobile_enabled'] ?? '1';
 
         return $settings;
@@ -86,6 +89,51 @@ class Pengaturan
                                      VALUES (?, ?, ?, ?, NOW(), NOW()) 
                                      ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), is_public = VALUES(is_public), updated_at = NOW()");
         return $stmt->execute([$key, $value, $group, $isPublic]);
+    }
+
+    /**
+     * Selaraskan tabel `lokasi_sekolah` (QR & GPS presensi) dengan pengaturan
+     * titik presensi yang diubah dari panel admin web.
+     *
+     * @param array<string, mixed> $postData
+     */
+    public function syncAttendanceLocation(array $postData): void
+    {
+        $latRaw = trim((string) ($postData['attendance_lat'] ?? ''));
+        $lngRaw = trim((string) ($postData['attendance_lng'] ?? ''));
+        $radius = (int) ($postData['attendance_radius_meters'] ?? 0);
+
+        if (!is_numeric($latRaw) || !is_numeric($lngRaw)) {
+            return;
+        }
+
+        $lat = (float) $latRaw;
+        $lng = (float) $lngRaw;
+        if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+            return;
+        }
+        if ($radius <= 0 || $radius > 5000) {
+            $radius = 20;
+        }
+
+        try {
+            $id = $this->pdo->query(
+                "SELECT id FROM lokasi_sekolah WHERE is_active = 1 ORDER BY id ASC LIMIT 1"
+            )->fetchColumn();
+
+            if ($id === false) {
+                return;
+            }
+
+            $stmt = $this->pdo->prepare(
+                "UPDATE lokasi_sekolah
+                 SET latitude = ?, longitude = ?, radius_meter = ?, updated_at = NOW()
+                 WHERE id = ?"
+            );
+            $stmt->execute([$lat, $lng, $radius, (int) $id]);
+        } catch (PDOException $e) {
+            // Tabel lokasi_sekolah belum ada pada instalasi lama: abaikan.
+        }
     }
 
     /**
