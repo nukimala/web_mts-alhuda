@@ -19,7 +19,7 @@ foreach ($items as &$it) {
 }
 unset($it);
 
-// Daftar tombol filter: album dari controller (urutan sama dengan dropdown admin), hanya yang punya foto
+// Daftar tombol filter: album dari controller, hanya yang punya foto
 $jumlah = array_count_values(array_column($items, 'album'));
 $daftarAlbum = !empty($data['albums']) ? $data['albums'] : array_keys($jumlah);
 if (isset($jumlah['Umum']) && !in_array('Umum', $daftarAlbum, true)) {
@@ -27,9 +27,12 @@ if (isset($jumlah['Umum']) && !in_array('Umum', $daftarAlbum, true)) {
 }
 $daftarAlbum = array_values(array_filter($daftarAlbum, fn($a) => !empty($jumlah[$a])));
 
-function gx_h($s)
-{
-    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+// cegah error "Cannot redeclare" jika view ter-load dua kali
+if (!function_exists('gx_h')) {
+    function gx_h($s)
+    {
+        return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+    }
 }
 
 $cssGaleri = __DIR__ . '/../../../public/css/galeri.css';
@@ -57,13 +60,14 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
         <div class="container">
 
             <div class="gx-filter" role="group" aria-label="Filter album galeri">
-                <button type="button" class="gx-chip active" data-filter="semua">Semua <span class="gx-n" id="gxBadge"><?= count(
+                <!-- jumlah foto diisi dari server untuk SEMUA chip -->
+                <button type="button" class="gx-chip active" data-filter="semua">Semua <span class="gx-n"><?= count(
                     $items,
                 ) ?></span></button>
                 <?php foreach ($daftarAlbum as $alb): ?>
                     <button type="button" class="gx-chip" data-filter="<?= gx_h($alb) ?>"><?= gx_h(
                         $alb,
-                    ) ?> <span class="gx-n"></span></button>
+                    ) ?> <span class="gx-n"><?= (int) $jumlah[$alb] ?></span></button>
                 <?php endforeach; ?>
             </div>
 
@@ -75,7 +79,6 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
                             data-src="<?= gx_h($src) ?>"
                             data-judul="<?= gx_h($it['title']) ?>"
                             data-caption="<?= gx_h($it['caption'] ?? '') ?>"
-                            data-label="<?= gx_h($it['album']) ?>"
                             aria-label="Perbesar foto: <?= gx_h($it['title']) ?>">
                         <img src="<?= gx_h($src) ?>" alt="<?= gx_h($it['title']) ?>" loading="lazy">
                         <span class="gx-badge"><?= gx_h($it['album']) ?></span>
@@ -140,12 +143,8 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
         cards.forEach(c => c.classList.add('is-hidden'));
         list.slice(start, end).forEach(c => c.classList.remove('is-hidden'));
 
-        chips.forEach(ch => {
-            const on = ch.dataset.filter === album;
-            ch.classList.toggle('active', on);
-            const n = ch.querySelector('.gx-n');
-            if (on) n.textContent = total;
-        });
+        // jumlah sudah dari server, JS cukup mengatur chip aktif
+        chips.forEach(ch => ch.classList.toggle('active', ch.dataset.filter === album));
 
         empty.style.display = total ? 'none' : 'block';
         info.textContent = total ? 'Menampilkan ' + (start + 1) + '–' + end + ' dari ' + total + ' dokumentasi' : '';
@@ -178,7 +177,7 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
     cards.forEach(c => c.addEventListener('click', () => {
         const img = document.getElementById('gxImg');
         img.src = c.dataset.src; img.alt = c.dataset.judul;
-        document.getElementById('gxTag').textContent   = c.dataset.label;
+        document.getElementById('gxTag').textContent   = c.dataset.album; 
         document.getElementById('gxTitle').textContent = c.dataset.judul;
         document.getElementById('gxCap').textContent   = c.dataset.caption;
         dlg.showModal();

@@ -44,33 +44,33 @@ $old = $data['old'] ?? [];
         </div>
 
         <div class="field">
-    <label for="album">Album Kegiatan <span class="req">*</span></label>
+            <label for="album">Album Kegiatan <span class="req">*</span></label>
 
-    <?php $currAlbum = $old['album'] ?? $item['album'] ?? ''; ?>
+            <?php $currAlbum = $old['album'] ?? $item['album'] ?? ''; ?>
 
-    <select id="album" name="album" style="margin-bottom:8px">
-        <option value="">-- Pilih Album Kegiatan --</option>
+            <select id="album" name="album" style="margin-bottom:8px">
+                <option value="">-- Pilih Album Kegiatan --</option>
 
-        <?php foreach ($data['albums'] ?? [] as $alb): ?>
-            <option value="<?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?>"
-                <?= $currAlbum === $alb ? 'selected' : '' ?>>
-                <?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
+                <?php foreach ($data['albums'] ?? [] as $alb): ?>
+                    <option value="<?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?>"
+                        <?= $currAlbum === $alb ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($alb, ENT_QUOTES, 'UTF-8') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
 
-    <input
-        type="text"
-        id="new_album"
-        name="new_album"
-        value="<?= htmlspecialchars($old['new_album'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-        placeholder="Atau tulis nama album baru di sini..."
-    >
+            <input
+                type="text"
+                id="new_album"
+                name="new_album"
+                value="<?= htmlspecialchars($old['new_album'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                placeholder="Atau tulis nama album baru di sini..."
+            >
 
-    <small id="albumError" style="display:none;color:#dc2626;margin-top:6px">
-        Silakan pilih atau masukkan Album Kegiatan terlebih dahulu!
-    </small>
-</div>
+            <small id="albumError" style="display:none;color:#dc2626;margin-top:6px">
+                Silakan pilih atau masukkan Album Kegiatan terlebih dahulu!
+            </small>
+        </div>
 
         <div class="field">
             <label for="caption">Keterangan / Caption Foto</label>
@@ -98,6 +98,7 @@ $old = $data['old'] ?? [];
                     </div>
                 <?php endif; ?>
                 <input type="file" name="image_file" accept="image/png,image/jpeg,image/webp" style="margin-bottom:8px">
+                <div class="hint">Kosongkan jika tidak ingin mengganti foto. Format JPG, PNG, atau WebP, maksimal 2 MB.</div>
                 <div class="hint">Atau path/URL gambar:</div>
                 <input type="text" name="image_path" value="<?= htmlspecialchars(
                     $old['image_path'] ?? $item['image_path'] ?? '',
@@ -109,12 +110,16 @@ $old = $data['old'] ?? [];
             <div class="field">
                 <label for="sort_order">Nomor Urutan Tampil</label>
                 <input
-                type="number"
-                id="sort_order"
-                name="sort_order"
-                min="1"
-                required
-                value="<?= htmlspecialchars($old['sort_order'] ?? $item['sort_order'] ?? '1', ENT_QUOTES, 'UTF-8') ?>">
+                    type="number"
+                    id="sort_order"
+                    name="sort_order"
+                    min="1"
+                    required
+                    value="<?= htmlspecialchars(
+                        (string) ($old['sort_order'] ?? $item['sort_order'] ?? 1),
+                        ENT_QUOTES,
+                        'UTF-8',
+                    ) ?>">
             </div>
 
             <div class="field">
