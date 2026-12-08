@@ -24,13 +24,6 @@ ob_start();
     </div>
 <?php endif; ?>
 
-<?php // tampilkan pesan sukses ?>
-<?php if (!empty($data['flash'])): ?>
-    <div class="notice" style="margin-bottom:16px">
-        <div><?= htmlspecialchars($data['flash'], ENT_QUOTES, 'UTF-8') ?></div>
-    </div>
-<?php endif; ?>
-
 <div class="card">
     <form method="get" action="<?= base_url('admin/galeri') ?>" class="toolbar">
         <div class="field-inline" style="min-width:240px">

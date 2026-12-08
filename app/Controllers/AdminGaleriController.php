@@ -1,9 +1,13 @@
 <?php
 
+require_once __DIR__ . '/../Models/Galeri.php';
+
 class AdminGaleriController
 {
-    private const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
+    // Batas maksimal ukuran foto yang dapat diunggah, yaitu 2 MB.
+    private const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 
+    // Memeriksa status login dan hak akses pengguna sebelum mengakses halaman admin.
     private function guard(): array
     {
         Auth::start();
@@ -15,6 +19,7 @@ class AdminGaleriController
 
         $user = Auth::user();
 
+        // Mengarahkan pengguna untuk mengganti kata sandi jika masih diwajibkan.
         if ($user !== null && (int) ($user['must_change_password'] ?? 0) === 1) {
             header('Location: ' . base_url('admin/ganti-sandi'));
             exit();
@@ -23,45 +28,7 @@ class AdminGaleriController
         return $user;
     }
 
-    // query daftar album dipakai di 3 tempat, jadikan satu method
-    private function getAlbums(PDO $pdo): array
-    {
-        return $pdo->query("SELECT DISTINCT album
-             FROM galeri
-             WHERE deleted_at IS NULL
-             AND album IS NOT NULL
-             AND album != ''
-             ORDER BY album ASC")->fetchAll(PDO::FETCH_COLUMN);
-    }
-
-    // nomor urut default = nomor berikutnya yang kosong
-    private function nextSortOrder(PDO $pdo): int
-    {
-        return (int) $pdo->query(
-            'SELECT COALESCE(MAX(sort_order), 0) + 1 FROM galeri WHERE deleted_at IS NULL',
-        )->fetchColumn();
-    }
-
-    private function isSortOrderTaken(PDO $pdo, int $sortOrder, ?int $excludeId = null): bool
-    {
-        if ($excludeId !== null) {
-            $stmt = $pdo->prepare('SELECT COUNT(*) FROM galeri
-                 WHERE sort_order = ?
-                 AND deleted_at IS NULL
-                 AND id <> ?');
-
-            $stmt->execute([$sortOrder, $excludeId]);
-        } else {
-            $stmt = $pdo->prepare('SELECT COUNT(*) FROM galeri
-                 WHERE sort_order = ?
-                 AND deleted_at IS NULL');
-
-            $stmt->execute([$sortOrder]);
-        }
-
-        return (int) $stmt->fetchColumn() > 0;
-    }
-
+    // Memvalidasi nomor urut agar berupa bilangan bulat positif.
     private function validateSortOrder($value): ?int
     {
         $sortOrder = filter_var($value, FILTER_VALIDATE_INT);
@@ -73,12 +40,12 @@ class AdminGaleriController
         return $sortOrder;
     }
 
-    // satu method upload untuk store() dan update()
+    // Menangani proses unggah foto dan memvalidasi ukuran serta format berkas.
     private function uploadImage(array $file): array
     {
         $err = $file['error'] ?? UPLOAD_ERR_NO_FILE;
 
-        // Tidak upload file = bukan error
+        // Mengembalikan nilai kosong jika pengguna tidak mengunggah foto baru.
         if ($err === UPLOAD_ERR_NO_FILE) {
             return [null, null];
         }
@@ -91,13 +58,15 @@ class AdminGaleriController
             return [null, 'Upload foto gagal, silakan coba lagi.'];
         }
 
-        if ($file['size'] > self::MAX_UPLOAD_BYTES) {
+        // Memastikan ukuran foto tidak melebihi batas yang ditentukan.
+        if (($file['size'] ?? 0) > self::MAX_UPLOAD_BYTES) {
             return [null, 'Ukuran foto maksimal 2 MB.'];
         }
 
-        // Cek MIME asli file, bukan sekadar ekstensi
+        // Memeriksa MIME asli untuk memastikan format foto sesuai ketentuan.
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($file['tmp_name']);
+
         $allowed = [
             'image/jpeg' => 'jpg',
             'image/png' => 'png',
@@ -108,14 +77,18 @@ class AdminGaleriController
             return [null, 'Format foto harus JPG, PNG, atau WebP.'];
         }
 
+        // Menentukan lokasi penyimpanan foto di dalam folder publik.
         $dir = __DIR__ . '/../../public/uploads/galeri';
 
+        // Membuat folder penyimpanan jika belum tersedia.
         if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
             return [null, 'Folder upload tidak dapat dibuat.'];
         }
 
+        // Membuat nama berkas unik untuk menghindari nama foto yang sama.
         $name = 'galeri_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
 
+        // Memindahkan foto dari folder sementara ke folder penyimpanan.
         if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) {
             return [null, 'Gagal menyimpan foto.'];
         }
@@ -123,94 +96,79 @@ class AdminGaleriController
         return ['uploads/galeri/' . $name, null];
     }
 
+    // Menampilkan daftar foto galeri pada halaman admin.
     public function index(): void
     {
         $user = $this->guard();
-        $pdo = Database::connection();
+        $galeriModel = new Galeri();
 
+        // Mengambil parameter pencarian dan filter album dari URL.
         $album = trim((string) ($_GET['album'] ?? ''));
         $q = trim((string) ($_GET['q'] ?? ''));
 
-        $where = ['deleted_at IS NULL'];
-        $params = [];
-
-        if ($album !== '') {
-            $where[] = 'album = ?';
-            $params[] = $album;
-        }
-
-        if ($q !== '') {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
-
-            $where[] = '(title LIKE ? OR caption LIKE ?)';
-            $params[] = $like;
-            $params[] = $like;
-        }
-
-        $whereSql = implode(' AND ', $where);
-
-        $stmt = $pdo->prepare("SELECT *
-             FROM galeri
-             WHERE {$whereSql}
-             ORDER BY sort_order ASC, created_at DESC");
-
-        $stmt->execute($params);
-        $items = $stmt->fetchAll();
-
+        // Mengambil data foto dan album melalui Model.
         $data = [
             'title' => 'Galeri Foto & Dokumentasi | Panel Admin MTs Al-Huda',
             'user' => $user,
             'role' => Auth::displayRole(),
             'active_menu' => 'galeri',
-            'items' => $items,
-            'albums' => $this->getAlbums($pdo),
+            'items' => $galeriModel->getAllItems($album, $q),
+            'albums' => $galeriModel->getAllAlbums(),
             'album' => $album,
             'q' => $q,
             'flash' => $_SESSION['_flash_success'] ?? null,
             'error' => $_SESSION['_flash_error'] ?? null,
         ];
 
+        // Menghapus pesan sementara setelah dikirim ke View.
         unset($_SESSION['_flash_success'], $_SESSION['_flash_error']);
 
         require_once __DIR__ . '/../Views/admin/galeri/index.php';
     }
 
+    // Menampilkan formulir untuk menambahkan foto galeri.
     public function create(): void
     {
         $user = $this->guard();
-        $pdo = Database::connection();
+        $galeriModel = new Galeri();
 
+        // Menyiapkan data album, nomor urut berikutnya, dan input sebelumnya.
         $data = [
             'title' => 'Tambah Foto Galeri | Panel Admin MTs Al-Huda',
             'user' => $user,
             'role' => Auth::displayRole(),
             'active_menu' => 'galeri',
-            'albums' => $this->getAlbums($pdo),
-            'next_sort' => $this->nextSortOrder($pdo), 
+            'albums' => $galeriModel->getAllAlbums(),
+            'next_sort' => $galeriModel->getNextSortOrder(),
             'error' => $_SESSION['_flash_error'] ?? null,
             'old' => $_SESSION['_flash_old'] ?? [],
         ];
 
+        // Menghapus data sementara setelah dikirim ke View.
         unset($_SESSION['_flash_error'], $_SESSION['_flash_old']);
 
         require_once __DIR__ . '/../Views/admin/galeri/create.php';
     }
 
+    // Memproses penyimpanan foto baru ke dalam galeri.
     public function store(): void
     {
         $this->guard();
-        $pdo = Database::connection();
 
+        $galeriModel = new Galeri();
+
+        // Memastikan token CSRF valid sebelum memproses data.
         if (!Csrf::verify($_POST['_csrf'] ?? null)) {
             $_SESSION['_flash_error'] = 'Token CSRF tidak valid.';
             header('Location: ' . base_url('admin/galeri/create'));
             return;
         }
 
-        // Simpan seluruh input sebelum validasi
+        // Menyimpan input sementara agar tidak hilang ketika validasi gagal.
         $_SESSION['_flash_old'] = $_POST;
         $_SESSION['_flash_old']['is_active'] = isset($_POST['is_active']) ? '1' : '0';
 
+        // Mengambil dan membersihkan data yang dikirim melalui formulir.
         $title = trim((string) ($_POST['title'] ?? ''));
         $album = trim((string) ($_POST['album'] ?? ''));
         $newAlbum = trim((string) ($_POST['new_album'] ?? ''));
@@ -218,22 +176,26 @@ class AdminGaleriController
         $isActive = isset($_POST['is_active']) ? 1 : 0;
         $imagePath = trim((string) ($_POST['image_path'] ?? ''));
 
+        // Menggunakan nama album baru jika pengguna mengisinya.
         if ($newAlbum !== '') {
             $album = $newAlbum;
         }
 
+        // Memastikan album kegiatan telah dipilih atau diisi.
         if ($album === '') {
             $_SESSION['_flash_error'] = 'Silakan pilih atau masukkan Album Kegiatan terlebih dahulu!';
             header('Location: ' . base_url('admin/galeri/create'));
             return;
         }
 
+        // Memastikan judul foto tidak kosong.
         if ($title === '') {
             $_SESSION['_flash_error'] = 'Judul foto wajib diisi.';
             header('Location: ' . base_url('admin/galeri/create'));
             return;
         }
 
+        // Memvalidasi nomor urut yang dimasukkan pengguna.
         $sortOrder = $this->validateSortOrder($_POST['sort_order'] ?? '');
 
         if ($sortOrder === null) {
@@ -242,13 +204,14 @@ class AdminGaleriController
             return;
         }
 
-        if ($this->isSortOrderTaken($pdo, $sortOrder)) {
+        // Memastikan nomor urut belum digunakan oleh foto lain.
+        if ($galeriModel->isSortOrderTaken($sortOrder)) {
             $_SESSION['_flash_error'] = 'Nomor urut sudah digunakan oleh foto lain. Silakan gunakan nomor urut berbeda.';
             header('Location: ' . base_url('admin/galeri/create'));
             return;
         }
 
-        // upload lewat method terpusat
+        // Memproses unggahan foto jika pengguna memilih berkas.
         [$uploaded, $uploadErr] = $this->uploadImage($_FILES['image_file'] ?? []);
 
         if ($uploadErr) {
@@ -257,46 +220,32 @@ class AdminGaleriController
             return;
         }
 
+        // Menggunakan lokasi foto hasil unggahan jika tersedia.
         if ($uploaded) {
             $imagePath = $uploaded;
         }
 
+        // Memastikan lokasi atau berkas foto telah tersedia.
         if ($imagePath === '') {
             $_SESSION['_flash_error'] = 'Berkas foto wajib diunggah atau path berkas harus diisi.';
             header('Location: ' . base_url('admin/galeri/create'));
             return;
         }
 
-        $stmt = $pdo->prepare('INSERT INTO galeri
-        (
-            album,
-            title,
-            judul,
-            image_path,
-            gambar,
-            caption,
-            keterangan,
-            sort_order,
-            is_active,
-            created_at,
-            updated_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())');
-
-        $stmt->execute([
-            $album,
-            $title,
-            $title,
-            $imagePath,
-            $imagePath,
-            $caption !== '' ? $caption : null,
-            $caption !== '' ? $caption : null,
-            $sortOrder,
-            $isActive,
+        // Mengirim data foto ke Model untuk disimpan ke database.
+        $id = $galeriModel->create([
+            'album' => $album,
+            'title' => $title,
+            'image_path' => $imagePath,
+            'caption' => $caption !== '' ? $caption : null,
+            'sort_order' => $sortOrder,
+            'is_active' => $isActive,
         ]);
 
-        Auth::log('galeri.create', 'galeri', (int) $pdo->lastInsertId(), "Menambah foto galeri: {$title}");
+        // Mencatat aktivitas penambahan foto ke dalam audit log.
+        Auth::log('galeri.create', 'galeri', $id, "Menambah foto galeri: {$title}");
 
+        // Menghapus input sementara dan menampilkan pesan keberhasilan.
         unset($_SESSION['_flash_old']);
 
         $_SESSION['_flash_success'] = 'Foto berhasil ditambahkan ke galeri.';
@@ -304,18 +253,17 @@ class AdminGaleriController
         header('Location: ' . base_url('admin/galeri'));
     }
 
+    // Menampilkan formulir edit berdasarkan ID foto.
     public function edit(int $id): void
     {
         $user = $this->guard();
-        $pdo = Database::connection();
 
-        $stmt = $pdo->prepare('SELECT * FROM galeri
-             WHERE id = ?
-             AND deleted_at IS NULL');
+        $galeriModel = new Galeri();
 
-        $stmt->execute([$id]);
-        $item = $stmt->fetch();
+        // Mengambil data foto berdasarkan ID melalui Model.
+        $item = $galeriModel->findById($id);
 
+        // Menampilkan halaman 404 jika foto tidak ditemukan.
         if (!$item) {
             http_response_code(404);
             $errorController = new ErrorController();
@@ -323,13 +271,14 @@ class AdminGaleriController
             return;
         }
 
+        // Menyiapkan data foto, album, dan input sebelumnya untuk View.
         $data = [
             'title' => 'Edit Foto Galeri | Panel Admin MTs Al-Huda',
             'user' => $user,
             'role' => Auth::displayRole(),
             'active_menu' => 'galeri',
             'item' => $item,
-            'albums' => $this->getAlbums($pdo),
+            'albums' => $galeriModel->getAllAlbums(),
             'error' => $_SESSION['_flash_error'] ?? null,
             'old' => $_SESSION['_flash_old'] ?? [],
         ];
@@ -339,23 +288,22 @@ class AdminGaleriController
         require_once __DIR__ . '/../Views/admin/galeri/edit.php';
     }
 
+    // Memproses perubahan data foto yang telah diedit.
     public function update(int $id): void
     {
         $this->guard();
-        $pdo = Database::connection();
 
+        $galeriModel = new Galeri();
+
+        // Memeriksa token CSRF sebelum memperbarui data.
         if (!Csrf::verify($_POST['_csrf'] ?? null)) {
             $_SESSION['_flash_error'] = 'Token CSRF tidak valid.';
             header('Location: ' . base_url("admin/galeri/edit/{$id}"));
             return;
         }
 
-        $stmt = $pdo->prepare('SELECT * FROM galeri
-        WHERE id = ?
-        AND deleted_at IS NULL');
-
-        $stmt->execute([$id]);
-        $item = $stmt->fetch();
+        // Mengambil data foto lama untuk kebutuhan pembaruan.
+        $item = $galeriModel->findById($id);
 
         if (!$item) {
             http_response_code(404);
@@ -364,9 +312,11 @@ class AdminGaleriController
             return;
         }
 
+        // Menyimpan input sementara jika validasi mengalami kegagalan.
         $_SESSION['_flash_old'] = $_POST;
         $_SESSION['_flash_old']['is_active'] = isset($_POST['is_active']) ? '1' : '0';
 
+        // Mengambil data terbaru dari formulir edit.
         $title = trim((string) ($_POST['title'] ?? ''));
         $album = trim((string) ($_POST['album'] ?? ''));
         $newAlbum = trim((string) ($_POST['new_album'] ?? ''));
@@ -374,26 +324,31 @@ class AdminGaleriController
         $isActive = isset($_POST['is_active']) ? 1 : 0;
         $imagePath = trim((string) ($_POST['image_path'] ?? ''));
 
+        // Mempertahankan foto lama jika tidak ada path foto baru.
         if ($imagePath === '') {
             $imagePath = $item['image_path'] ?? '';
         }
 
+        // Menggunakan nama album baru jika pengguna mengisinya.
         if ($newAlbum !== '') {
             $album = $newAlbum;
         }
 
+        // Memvalidasi album kegiatan.
         if ($album === '') {
             $_SESSION['_flash_error'] = 'Silakan pilih atau masukkan Album Kegiatan terlebih dahulu!';
             header('Location: ' . base_url("admin/galeri/edit/{$id}"));
             return;
         }
 
+        // Memvalidasi judul foto.
         if ($title === '') {
             $_SESSION['_flash_error'] = 'Judul foto wajib diisi.';
             header('Location: ' . base_url("admin/galeri/edit/{$id}"));
             return;
         }
 
+        // Memvalidasi nomor urut foto.
         $sortOrder = $this->validateSortOrder($_POST['sort_order'] ?? '');
 
         if ($sortOrder === null) {
@@ -402,13 +357,14 @@ class AdminGaleriController
             return;
         }
 
-        if ($this->isSortOrderTaken($pdo, $sortOrder, $id)) {
+        // Memastikan nomor urut tidak digunakan oleh foto lain.
+        if ($galeriModel->isSortOrderTaken($sortOrder, $id)) {
             $_SESSION['_flash_error'] = 'Nomor urut sudah digunakan oleh foto lain. Silakan gunakan nomor urut berbeda.';
             header('Location: ' . base_url("admin/galeri/edit/{$id}"));
             return;
         }
 
-        // upload lewat method terpusat
+        // Memproses unggahan foto pengganti jika tersedia.
         [$uploaded, $uploadErr] = $this->uploadImage($_FILES['image_file'] ?? []);
 
         if ($uploadErr) {
@@ -417,49 +373,43 @@ class AdminGaleriController
             return;
         }
 
+        // Menggunakan lokasi foto baru jika unggahan berhasil.
         if ($uploaded) {
             $imagePath = $uploaded;
         }
 
+        // Memastikan foto tetap memiliki lokasi berkas.
         if ($imagePath === '') {
             $_SESSION['_flash_error'] = 'Berkas foto wajib diunggah atau path berkas harus diisi.';
             header('Location: ' . base_url("admin/galeri/edit/{$id}"));
             return;
         }
 
-        $updateStmt = $pdo->prepare('UPDATE galeri
-        SET album = ?,
-            title = ?,
-            judul = ?,
-            image_path = ?,
-            gambar = ?,
-            caption = ?,
-            keterangan = ?,
-            sort_order = ?,
-            is_active = ?,
-            updated_at = NOW()
-        WHERE id = ?');
-
-        $updateStmt->execute([
-            $album,
-            $title,
-            $title,
-            $imagePath,
-            $imagePath,
-            $caption !== '' ? $caption : null,
-            $caption !== '' ? $caption : null,
-            $sortOrder,
-            $isActive,
-            $id,
+        // Mengirim perubahan data foto ke Model.
+        $updated = $galeriModel->update($id, [
+            'album' => $album,
+            'title' => $title,
+            'image_path' => $imagePath,
+            'caption' => $caption !== '' ? $caption : null,
+            'sort_order' => $sortOrder,
+            'is_active' => $isActive,
         ]);
 
-        // hapus foto lama jika diganti dengan upload baru
+        // Menghentikan proses jika pembaruan data gagal.
+        if (!$updated) {
+            $_SESSION['_flash_error'] = 'Perubahan foto galeri gagal disimpan.';
+            header('Location: ' . base_url("admin/galeri/edit/{$id}"));
+            return;
+        }
+
+        // Menghapus berkas foto lama jika telah berhasil diganti.
         $oldPath = (string) ($item['image_path'] ?? '');
 
         if ($uploaded && $oldPath !== $uploaded && str_starts_with($oldPath, 'uploads/galeri/')) {
             @unlink(__DIR__ . '/../../public/' . $oldPath);
         }
 
+        // Mencatat aktivitas perubahan foto ke dalam audit log.
         Auth::log('galeri.update', 'galeri', $id, "Memperbarui foto galeri: {$title}");
 
         unset($_SESSION['_flash_old']);
@@ -469,32 +419,28 @@ class AdminGaleriController
         header('Location: ' . base_url('admin/galeri'));
     }
 
+    // Menghapus foto dari galeri menggunakan mekanisme soft delete.
     public function delete(int $id): void
     {
         $this->guard();
 
+        // Memastikan permintaan penghapusan memiliki token CSRF yang valid.
         if (!Csrf::verify($_POST['_csrf'] ?? null)) {
             $_SESSION['_flash_error'] = 'Token CSRF tidak valid.';
             header('Location: ' . base_url('admin/galeri'));
             return;
         }
 
-        $pdo = Database::connection();
+        $galeriModel = new Galeri();
 
-        $stmt = $pdo->prepare('UPDATE galeri
-             SET deleted_at = NOW()
-             WHERE id = ?
-             AND deleted_at IS NULL');
-
-        $stmt->execute([$id]);
-
-        // jangan catat log / pesan sukses kalau ID tidak ditemukan
-        if ($stmt->rowCount() === 0) {
+        // Meminta Model menandai foto sebagai terhapus tanpa menghapus permanen.
+        if (!$galeriModel->delete($id)) {
             $_SESSION['_flash_error'] = 'Foto tidak ditemukan atau sudah dihapus.';
             header('Location: ' . base_url('admin/galeri'));
             return;
         }
 
+        // Mencatat aktivitas penghapusan foto ke dalam audit log.
         Auth::log('galeri.delete', 'galeri', $id, "Menghapus foto galeri ID {$id}");
 
         $_SESSION['_flash_success'] = 'Foto berhasil dihapus dari galeri.';
