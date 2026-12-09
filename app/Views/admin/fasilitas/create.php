@@ -1,4 +1,6 @@
 <?php
+// VIEW FORM TAMBAH FASILITAS (admin): dipanggil oleh AdminFasilitasController::create().
+// Form POST ke admin/fasilitas/store dengan CSRF + input data + upload foto.
 ob_start();
 $old = $data['old'] ?? [];
 ?>

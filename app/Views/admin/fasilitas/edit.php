@@ -1,4 +1,6 @@
 <?php
+// VIEW FORM EDIT FASILITAS (admin): dipanggil oleh AdminFasilitasController::edit($id).
+// Form POST ke admin/fasilitas/update/{id} dengan CSRF + data lama + upload foto baru (opsional).
 ob_start();
 $facility = $data['facility'] ?? [];
 $old = $data['old'] ?? [];

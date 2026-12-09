@@ -121,7 +121,9 @@ if ($page === 'admin') {
             }
             break;
 
-        // ---------- Fasilitas ----------
+        // ---------- Fasilitas (CRUD ADMIN) ----------
+        // Peta route: /admin/fasilitas -> index, /create -> form tambah, /store -> simpan,
+        // /edit/{id} -> form edit, /update/{id} -> simpan perubahan, /delete/{id} -> soft delete.
         case 'fasilitas':
             $sub = $segments[2] ?? '';
             switch ($sub) {
@@ -322,7 +324,7 @@ $routes = [
     '' => ['HomeController', 'index'],
     'profil' => ['ProfilController', 'index'],
     'akademik' => ['AkademikController', 'index'],
-    'fasilitas' => ['FasilitasController', 'index'],
+    'fasilitas' => ['FasilitasController', 'index'], // Halaman publik fasilitas (daftar fasilitas aktif)
     'galeri' => ['GaleriController', 'index'],
     'berita' => ['BeritaController', 'index'],
     'kontak' => ['KontakController', 'index'],

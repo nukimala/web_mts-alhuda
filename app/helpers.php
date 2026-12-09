@@ -177,6 +177,7 @@ if (!function_exists('format_bytes')) {
     }
 }
 
+// Helper kondisi fasilitas (dipakai di view admin & publik): daftar nilai enum, label Indonesia, dan warna badge.
 if (!function_exists('fasilitas_conditions')) {
     /**
      * Daftar kondisi fasilitas yang sah (sama dengan ENUM di tabel `fasilitas`).

@@ -1,7 +1,17 @@
 <?php
 
+/**
+ * Controller ADMIN untuk CRUD fasilitas.
+ * Menangani: daftar, tambah, simpan, edit, update, hapus (soft delete).
+ * Semua route admin/fasilitas/* diarahkan ke controller ini lewat public/index.php.
+ */
 class AdminFasilitasController
 {
+    /**
+     * Guard: proteksi halaman admin.
+     * - Wajib login; kalau belum login diarahkan ke halaman login.
+     * - Jika akun harus ganti password, diarahkan ke halaman ganti sandi.
+     */
     private function guard(): array
     {
         Auth::start();
@@ -20,7 +30,9 @@ class AdminFasilitasController
     }
 
     /**
-     * Slug unik untuk fasilitas. Skema produksi mewajibkan slug NOT NULL + UNIQUE.
+     * Membuat slug unik dari nama fasilitas.
+     * Dipakai saat create/update karena kolom slug wajib unik (UNIQUE di database).
+     * Jika slug sudah dipakai, otomatis ditambah sufiks -2, -3, dst.
      */
     private function slugFor(string $name, ?int $ignoreId = null): string
     {
@@ -53,7 +65,9 @@ class AdminFasilitasController
     }
 
     /**
-     * Validasi berkas foto fasilitas.
+     * Validasi dan simpan upload foto fasilitas.
+     * Keamanan: cek error upload, batas 5MB, cek MIME/isi file asli (bukan cuma ekstensi),
+     * hanya izinkan JPG/PNG/WebP, nama file diacak, simpan ke public/uploads/fasilitas/.
      *
      * @return array{path: string, error: string|null}
      */
@@ -146,13 +160,15 @@ class AdminFasilitasController
         return ['path' => 'uploads/fasilitas/' . $filename, 'error' => null];
     }
 
+    // READ (admin): tampilkan daftar fasilitas + pencarian + statistik ringkas.
     public function index(): void
     {
         $user = $this->guard();
         $pdo = Database::connection();
 
+        // Ambil keyword pencarian (?q=...) lalu filter nama/deskripsi dengan LIKE (prepared statement).
         $q = trim((string) ($_GET['q'] ?? ''));
-        $where = ['deleted_at IS NULL'];
+        $where = ['deleted_at IS NULL']; // data yang sudah soft-delete tidak ditampilkan
         $params = [];
 
         if ($q !== '') {
@@ -168,6 +184,7 @@ class AdminFasilitasController
         $stmt->execute($params);
         $facilities = $stmt->fetchAll();
 
+        // Hitung fasilitas yang perlu perbaikan untuk kartu statistik admin.
         $needRepairFac = 0;
         foreach ($facilities as $fac) {
             $condition = $fac['condition'] ?? $fac['kondisi'] ?? 'baik';
@@ -176,6 +193,7 @@ class AdminFasilitasController
             }
         }
 
+        // Kirim data ke view admin (termasuk flash message sukses/error).
         $data = [
             'title' => 'Kelola Fasilitas | Panel Admin MTs Al-Huda',
             'user' => $user,
@@ -194,6 +212,7 @@ class AdminFasilitasController
         require_once __DIR__ . '/../Views/admin/fasilitas/index.php';
     }
 
+    // FORM CREATE: tampilkan form tambah fasilitas (ambil old input jika validasi gagal).
     public function create(): void
     {
         $user = $this->guard();
@@ -212,16 +231,19 @@ class AdminFasilitasController
         require_once __DIR__ . '/../Views/admin/fasilitas/create.php';
     }
 
+    // CREATE (aksi simpan): validasi CSRF + input, upload foto, insert DB, catat log.
     public function store(): void
     {
         $this->guard();
 
+        // Cek CSRF dulu agar form hanya diproses dari sumber yang sah.
         if (!Csrf::verify($_POST['_csrf'] ?? null)) {
             $_SESSION['_flash_error'] = 'Token CSRF tidak valid.';
             header('Location: ' . base_url('admin/fasilitas/create'));
             return;
         }
 
+        // Ambil input form.
         $name = trim((string) ($_POST['name'] ?? ''));
         $description = trim((string) ($_POST['description'] ?? ''));
         $icon = trim((string) ($_POST['icon'] ?? ''));
@@ -233,12 +255,14 @@ class AdminFasilitasController
             $condition = 'baik';
         }
 
+        // Validasi wajib.
         if ($name === '') {
             $_SESSION['_flash_error'] = 'Nama fasilitas wajib diisi.';
             header('Location: ' . base_url('admin/fasilitas/create'));
             return;
         }
 
+        // Validasi + simpan file foto (jika ada).
         $upload = $this->handleImageUpload('image_file', $imagePath);
         if ($upload['error'] !== null) {
             $_SESSION['_flash_error'] = $upload['error'];
@@ -250,12 +274,11 @@ class AdminFasilitasController
 
         $pdo = Database::connection();
 
-        // `icon` tidak ada di skema produksi; nilainya disimpan ke `category`.
+        // `icon` di form dipetakan ke kolom `category` (kompatibilitas skema).
         $category = $icon !== '' ? $icon : 'Sarana Pembelajaran';
         $slug = $this->slugFor($name);
 
-        // `condition` adalah kata kunci MySQL, jadi selalu pakai backtick.
-        // Kolom kembar `kondisi` ikut diisi agar konsisten dengan skema produksi.
+        // Simpan ke DB (prepared statement). Kolom ganda diisi agar kompatibel dengan skema produksi.
         $stmt = $pdo->prepare("INSERT INTO fasilitas (name, nama_fasilitas, slug, category, description, deskripsi, image_path, gambar, `condition`, kondisi, quantity, jumlah, sort_order, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, NOW(), NOW())");
         $stmt->execute([
             $name,
@@ -272,12 +295,14 @@ class AdminFasilitasController
             $isActive,
         ]);
 
+        // Catat aktivitas admin untuk audit.
         Auth::log('fasilitas.create', 'fasilitas', (int) $pdo->lastInsertId(), "Menambah fasilitas: {$name}");
 
         $_SESSION['_flash_success'] = 'Fasilitas berhasil ditambahkan.';
         header('Location: ' . base_url('admin/fasilitas'));
     }
 
+    // FORM EDIT: ambil data fasilitas by ID, lalu tampilkan form edit (404 jika tidak ada).
     public function edit(int $id): void
     {
         $user = $this->guard();
@@ -308,16 +333,19 @@ class AdminFasilitasController
         require_once __DIR__ . '/../Views/admin/fasilitas/edit.php';
     }
 
+    // UPDATE (aksi simpan perubahan): cek CSRF + data ada, validasi, upload foto (opsional), update DB, catat log.
     public function update(int $id): void
     {
         $this->guard();
 
+        // Cek CSRF.
         if (!Csrf::verify($_POST['_csrf'] ?? null)) {
             $_SESSION['_flash_error'] = 'Token CSRF tidak valid.';
             header('Location: ' . base_url("admin/fasilitas/edit/{$id}"));
             return;
         }
 
+        // Pastikan data yang mau diupdate memang ada.
         $pdo = Database::connection();
         $stmt = $pdo->prepare("SELECT * FROM fasilitas WHERE id = ? AND deleted_at IS NULL");
         $stmt->execute([$id]);
@@ -329,6 +357,7 @@ class AdminFasilitasController
             return;
         }
 
+        // Ambil input form (fallback ke data lama untuk image/condition).
         $name = trim((string) ($_POST['name'] ?? ''));
         $description = trim((string) ($_POST['description'] ?? ''));
         $icon = trim((string) ($_POST['icon'] ?? ''));
@@ -346,6 +375,7 @@ class AdminFasilitasController
             return;
         }
 
+        // Jika upload foto baru, pakai foto baru; kalau tidak pakai path lama.
         $upload = $this->handleImageUpload('image_file', $imagePath);
         if ($upload['error'] !== null) {
             $_SESSION['_flash_error'] = $upload['error'];
@@ -356,8 +386,9 @@ class AdminFasilitasController
         $imagePath = $upload['path'];
 
         $category = $icon !== '' ? $icon : 'Sarana Pembelajaran';
-        $slug = $this->slugFor($name, $id);
+        $slug = $this->slugFor($name, $id); // ignore ID sendiri saat cek slug unik
 
+        // Update DB (prepared statement), kolom ganda tetap diisi untuk kompatibilitas skema.
         $updateStmt = $pdo->prepare("UPDATE fasilitas SET name = ?, nama_fasilitas = ?, slug = ?, category = ?, description = ?, deskripsi = ?, image_path = ?, gambar = ?, `condition` = ?, kondisi = ?, sort_order = ?, is_active = ?, updated_at = NOW() WHERE id = ?");
         $updateStmt->execute([
             $name,
@@ -381,6 +412,7 @@ class AdminFasilitasController
         header('Location: ' . base_url('admin/fasilitas'));
     }
 
+    // DELETE: soft delete (set deleted_at), bukan hapus fisik row. Wajib cek CSRF.
     public function delete(int $id): void
     {
         $this->guard();
@@ -395,6 +427,7 @@ class AdminFasilitasController
         $stmt = $pdo->prepare("UPDATE fasilitas SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL");
         $stmt->execute([$id]);
 
+        // Catat log aktivitas hapus.
         Auth::log('fasilitas.delete', 'fasilitas', $id, "Menghapus fasilitas ID {$id}");
 
         $_SESSION['_flash_success'] = 'Fasilitas berhasil dihapus.';

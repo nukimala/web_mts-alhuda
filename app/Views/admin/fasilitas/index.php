@@ -1,4 +1,6 @@
 <?php
+// VIEW ADMIN LIST FASILITAS: menampilkan statistik, pencarian, toggle grid/tabel, dan aksi edit/hapus.
+// Data berasal dari AdminFasilitasController::index().
 ob_start();
 $facilitiesList = $data['facilities'] ?? $data['fasilitas'] ?? [];
 $totalFac = count($facilitiesList);
