@@ -11,20 +11,9 @@ $data['albums'] = $data['albums'] ?? [];
 // Data sudah difilter (is_active) dan diurutkan oleh Model Galeri
 $items = $data['items'];
 
-// Foto tanpa album ditampilkan sebagai "Umum" (sama seperti di admin)
-foreach ($items as &$it) {
-    if (empty($it['album'])) {
-        $it['album'] = 'Umum';
-    }
-}
-unset($it);
-
 // Daftar tombol filter: album dari controller, hanya yang punya foto
 $jumlah = array_count_values(array_column($items, 'album'));
 $daftarAlbum = !empty($data['albums']) ? $data['albums'] : array_keys($jumlah);
-if (isset($jumlah['Umum']) && !in_array('Umum', $daftarAlbum, true)) {
-    $daftarAlbum[] = 'Umum';
-}
 $daftarAlbum = array_values(array_filter($daftarAlbum, fn($a) => !empty($jumlah[$a])));
 
 // cegah error "Cannot redeclare" jika view ter-load dua kali
@@ -71,7 +60,7 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
                 <?php endforeach; ?>
             </div>
 
-            <div class="gx-grid" id="gxGrid">
+            <div class="gx-grid" id="gxGrid" data-per="<?= (int) $perHalaman ?>">
                 <?php foreach ($items as $it):
                     $src = base_url($it['image_path']);
                     ?>
@@ -114,77 +103,6 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
     </div>
 </dialog>
 
-<script>
-(function () {
-    const PER = <?= (int) $perHalaman ?>;
-    const cards = [...document.querySelectorAll('.gx-card')];
-    const chips = [...document.querySelectorAll('.gx-chip')];
-    const info  = document.getElementById('gxInfo');
-    const pg    = document.getElementById('gxPg');
-    const empty = document.getElementById('gxEmpty');
-    const grid  = document.getElementById('gxGrid');
-    let album = 'semua', page = 1;
-
-    function pageList(cur, total) {
-        if (total <= 7) return [...Array(total)].map((_, i) => i + 1);
-        const s = new Set([1, total, cur - 1, cur, cur + 1].filter(n => n >= 1 && n <= total));
-        const arr = [...s].sort((a, b) => a - b), out = [];
-        arr.forEach((n, i) => { if (i && n - arr[i - 1] > 1) out.push('…'); out.push(n); });
-        return out;
-    }
-
-    function render(scroll) {
-        const list  = cards.filter(c => album === 'semua' || c.dataset.album === album);
-        const total = list.length;
-        const pages = Math.max(1, Math.ceil(total / PER));
-        page = Math.min(page, pages);
-        const start = (page - 1) * PER, end = Math.min(start + PER, total);
-
-        cards.forEach(c => c.classList.add('is-hidden'));
-        list.slice(start, end).forEach(c => c.classList.remove('is-hidden'));
-
-        // jumlah sudah dari server, JS cukup mengatur chip aktif
-        chips.forEach(ch => ch.classList.toggle('active', ch.dataset.filter === album));
-
-        empty.style.display = total ? 'none' : 'block';
-        info.textContent = total ? 'Menampilkan ' + (start + 1) + '–' + end + ' dari ' + total + ' dokumentasi' : '';
-
-        pg.innerHTML = '';
-        pg.style.display = total ? 'flex' : 'none';
-        const mk = (txt, p, opts = {}) => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.textContent = txt;
-            if (opts.disabled) b.disabled = true;
-            if (opts.active) { b.classList.add('active'); b.setAttribute('aria-current', 'page'); }
-            b.addEventListener('click', () => { page = p; render(true); });
-            pg.appendChild(b);
-        };
-        mk('‹ Sebelumnya', page - 1, { disabled: page === 1 });
-        pageList(page, pages).forEach(n => {
-            if (n === '…') { const s = document.createElement('span'); s.className = 'gx-dots'; s.textContent = '…'; pg.appendChild(s); }
-            else mk(n, n, { active: n === page });
-        });
-        mk('Selanjutnya ›', page + 1, { disabled: page === pages });
-
-        if (scroll) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    chips.forEach(ch => ch.addEventListener('click', () => { album = ch.dataset.filter; page = 1; render(false); }));
-    render(false);
-
-    // Lightbox
-    const dlg = document.getElementById('gxDialog');
-    cards.forEach(c => c.addEventListener('click', () => {
-        const img = document.getElementById('gxImg');
-        img.src = c.dataset.src; img.alt = c.dataset.judul;
-        document.getElementById('gxTag').textContent   = c.dataset.album; 
-        document.getElementById('gxTitle').textContent = c.dataset.judul;
-        document.getElementById('gxCap').textContent   = c.dataset.caption;
-        dlg.showModal();
-    }));
-    document.getElementById('gxClose').addEventListener('click', () => dlg.close());
-    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-})();
-</script>
+<script src="<?= base_url('js/galeri_public.js') ?>"></script>
 
 <?php require_once __DIR__ . '/../layouts/footer.php';
