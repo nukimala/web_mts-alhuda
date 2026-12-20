@@ -37,7 +37,7 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
                 Galeri Foto &amp; Dokumentasi
             </div>
             <h1 class="gx-hero-title">
-                Momen &amp; <span>Kegiatan</span> Madrasah
+                Galeri &amp; <span>Kegiatan</span> Madrasah
             </h1>
             <p class="gx-hero-description">
                 Dokumentasi berbagai kegiatan belajar, ibadah, dan pengembangan diri siswa MTs Al-Huda Gondang.

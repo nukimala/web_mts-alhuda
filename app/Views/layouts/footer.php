@@ -24,11 +24,11 @@
             </h4>
             <div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
                 <a href="<?= url('/') ?>" style="color: #E2E8F0; text-decoration: none;">Beranda</a>
-                <a href="<?= url('profil') ?>" style="color: #E2E8F0; text-decoration: none;">Profil Madrasah</a>
-                <a href="<?= url('akademik') ?>" style="color: #E2E8F0; text-decoration: none;">Kurikulum &amp; Jadwal</a>
-                <a href="<?= url('fasilitas') ?>" style="color: #E2E8F0; text-decoration: none;">Fasilitas &amp; Sarpras</a>
-                <a href="<?= url('galeri') ?>" style="color: #E2E8F0; text-decoration: none;">Galeri Kegiatan Santri</a>
-                <a href="<?= url('berita') ?>" style="color: #E2E8F0; text-decoration: none;">Berita &amp; Prestasi</a>
+                <a href="<?= url('profil') ?>" style="color: #E2E8F0; text-decoration: none;">Profil</a>
+                <a href="<?= url('akademik') ?>" style="color: #E2E8F0; text-decoration: none;">Akademik &amp; Jadwal</a>
+                <a href="<?= url('fasilitas') ?>" style="color: #E2E8F0; text-decoration: none;">Fasilitas</a>
+                <a href="<?= url('berita') ?>" style="color: #E2E8F0; text-decoration: none;">Berita</a>
+                <a href="<?= url('galeri') ?>" style="color: #E2E8F0; text-decoration: none;">Galeri</a>
             </div>
         </div>
 
