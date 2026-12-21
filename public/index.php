@@ -55,6 +55,10 @@ if ($page === 'admin') {
             }
             return;
 
+        case 'lupa-sandi':
+            $auth->forgotPassword();
+            return;
+
         case 'logout':
             if ($method === 'POST') {
                 $auth->logout();

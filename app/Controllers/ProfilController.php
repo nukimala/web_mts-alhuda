@@ -1,4 +1,3 @@
-// Membuka blok kode PHP untuk pemrosesan data dan logika server.
 <?php
 // Baris kosong sebagai pemisah kelompok kode.
 
@@ -21,13 +20,9 @@ class ProfilController
         // Data guru & tenaga kependidikan
 // Menyiapkan atau mengambil data yang digunakan oleh tampilan halaman.
         $guruStmt = $pdo->query("SELECT g.*, u.name, u.email, u.avatar_path 
-// Menjalankan instruksi PHP untuk mendukung logika halaman.
                                 FROM guru g 
-// Menjalankan instruksi PHP untuk mendukung logika halaman.
                                 JOIN pengguna u ON u.id = g.user_id 
-// Menjalankan instruksi PHP untuk mendukung logika halaman.
                                 WHERE u.is_active = 1 AND u.deleted_at IS NULL 
-// Menjalankan instruksi PHP untuk mendukung logika halaman.
                                 ORDER BY u.name ASC");
 // Menyimpan hasil pemrosesan atau pengambilan data.
         $guruList = $guruStmt->fetchAll();

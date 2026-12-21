@@ -25,6 +25,22 @@ class AuthController
         require_once __DIR__ . '/../Views/admin/login.php';
     }
 
+    public function forgotPassword(): void
+    {
+        Auth::start();
+
+        if (Auth::check()) {
+            header('Location: ' . base_url('admin'));
+            return;
+        }
+
+        $data = [
+            'title' => 'Lupa Kata Sandi | MTs Al-Huda Gondang',
+        ];
+
+        require_once __DIR__ . '/../Views/admin/lupa-sandi.php';
+    }
+
     public function login(): void
     {
         Auth::start();

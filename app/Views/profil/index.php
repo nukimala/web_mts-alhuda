@@ -262,7 +262,6 @@ function get_initials(string $name): string {
 
 <!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
             <div class="teachers-v2-grid">
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
                 <?php if (empty($guru)): ?>
 <!-- Menampilkan teks penjelasan atau deskripsi. -->
                     <p style="color: #64748B; text-align: center; grid-column: 1 / -1; padding: 32px; background: #FFFFFF; border-radius: 12px; border: 1px solid var(--border);">
@@ -270,73 +269,19 @@ function get_initials(string $name): string {
                         Data tenaga pendidik sedang diperbarui oleh bagian tata usaha madrasah.
 <!-- Menutup teks penjelasan atau deskripsi. -->
                     </p>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
                 <?php else: ?>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
                     <?php foreach ($guru as $g): ?>
-<!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
                         <div class="teacher-v2-card">
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
-                            <?php if (!empty($g['avatar_path'])): ?>
-// Menjalankan atau mencetak bagian PHP yang berkaitan dengan tampilan.
-                                <img src="<?= base_url($g['avatar_path']) ?>"
-// Menjalankan instruksi PHP untuk mendukung logika halaman.
-                                     alt="<?= htmlspecialchars($g['name']) ?>"
-<!-- Menampilkan teks atau konten informatif kepada pengguna. -->
-                                     class="teacher-v2-avatar"
-<!-- Menampilkan teks atau konten informatif kepada pengguna. -->
-                                     style="object-fit: cover;">
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
-                            <?php else: ?>
-<!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
-                                <div class="teacher-v2-avatar">
-// Menjalankan atau mencetak bagian PHP yang berkaitan dengan tampilan.
-                                    <?= htmlspecialchars(get_initials($g['name'])) ?>
-<!-- Menutup wadah elemen tampilan. -->
-                                </div>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
-                            <?php endif; ?>
-<!-- Memisahkan elemen tampilan agar susunan kode lebih mudah dibaca. -->
-
-<!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
                             <div style="min-width: 0; flex: 1;">
-<!-- Menampilkan judul kecil informasi. -->
                                 <h3 class="teacher-v2-name">
-// Menjalankan atau mencetak bagian PHP yang berkaitan dengan tampilan.
                                     <?= htmlspecialchars($g['name']) ?>
-<!-- Menutup judul kecil informasi. -->
                                 </h3>
-<!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
                                 <div class="teacher-v2-role">
-// Menjalankan atau mencetak bagian PHP yang berkaitan dengan tampilan.
                                     <?= htmlspecialchars($g['subject_specialty'] ?? 'Guru / Pendidik') ?>
-<!-- Menutup wadah elemen tampilan. -->
                                 </div>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
-                                <?php if (!empty($g['nip'])): ?>
-<!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
-                                    <div class="teacher-v2-nip">
-// Menjalankan instruksi PHP untuk mendukung logika halaman.
-                                        NIP: <?= htmlspecialchars($g['nip']) ?>
-<!-- Menutup wadah elemen tampilan. -->
-                                    </div>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
-                                <?php elseif (!empty($g['employment_status'])): ?>
-<!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
-                                    <div class="teacher-v2-nip" style="text-transform: uppercase;">
-// Menjalankan instruksi PHP untuk mendukung logika halaman.
-                                        Status: <?= htmlspecialchars($g['employment_status']) ?>
-<!-- Menutup wadah elemen tampilan. -->
-                                    </div>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
-                                <?php endif; ?>
-<!-- Menutup wadah elemen tampilan. -->
                             </div>
-<!-- Menutup wadah elemen tampilan. -->
                         </div>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
                     <?php endforeach; ?>
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
                 <?php endif; ?>
 <!-- Menutup wadah elemen tampilan. -->
             </div>
@@ -348,5 +293,4 @@ function get_initials(string $name): string {
 </main>
 <!-- Memisahkan elemen tampilan agar susunan kode lebih mudah dibaca. -->
 
-// Menjalankan satu instruksi PHP lalu kembali ke tampilan HTML.
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>
