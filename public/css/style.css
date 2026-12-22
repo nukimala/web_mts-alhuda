@@ -28,6 +28,7 @@
 }
 html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
 }
 body {
     margin: 0;
@@ -35,6 +36,8 @@ body {
     color: var(--text);
     background: var(--white);
     line-height: 1.6;
+    overflow-x: hidden;
+    width: 100%;
 }
 a {
     color: inherit;
@@ -581,6 +584,7 @@ button:disabled, [aria-disabled="true"] {
     }
 .navbar {
     gap: 12px;
+    justify-content: space-between;
 }
 .nav-menu {
     display: none;
@@ -1506,5 +1510,40 @@ button:disabled, [aria-disabled="true"] {
     }
     .visi-misi-v2-grid {
         grid-template-columns: 1fr;
+    }
+    .visi-misi-v2-grid > * {
+        min-width: 0;
+        overflow-wrap: break-word;
+    }
+}
+@media (max-width: 480px) {
+    .nav-cta {
+        padding: 7px 12px !important;
+        font-size: 11.5px !important;
+    }
+    .page-hero-clean {
+        padding: 36px 0 32px;
+    }
+    .visi-v2-card, .misi-v2-card, .doc-card {
+        padding: 20px;
+    }
+}
+
+/* FOOTER RESPONSIVE */
+.footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 36px;
+}
+@media (max-width: 900px) {
+    .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px;
+    }
+}
+@media (max-width: 600px) {
+    .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
     }
 }

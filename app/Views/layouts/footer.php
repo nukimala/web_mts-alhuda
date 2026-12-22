@@ -1,5 +1,5 @@
 <footer class="site-footer" style="background: #0B3D1E; color: rgba(255,255,255,.85); padding: 50px 0 24px; font-size: 14px; border-top: 4px solid #15803D;">
-    <div class="container footer-grid" style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 36px; margin-bottom: 40px;">
+    <div class="container footer-grid" style="margin-bottom: 40px;">
         <!-- Profil Madrasah -->
         <div class="footer-about">
             <a href="<?= url('/') ?>" style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px; text-decoration: none;">
