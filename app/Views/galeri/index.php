@@ -31,16 +31,16 @@ $cssVer = file_exists($cssGaleri) ? filemtime($cssGaleri) : '1.0';
 <link rel="stylesheet" href="<?= base_url('css/galeri.css?v=' . $cssVer) ?>">
 
 <main>
-    <section class="page-hero gx-hero">
+    <section class="page-hero-clean">
         <div class="container">
-            <div class="section-label gx-hero-label">
+            <div class="hero-label">
                 Galeri Foto &amp; Dokumentasi
             </div>
-            <h1 class="gx-hero-title">
+            <h1>
                 Galeri &amp; <span>Kegiatan</span> Madrasah
             </h1>
-            <p class="gx-hero-description">
-                Dokumentasi berbagai kegiatan belajar, ibadah, dan pengembangan diri siswa MTs Al-Huda Gondang.
+            <p>
+                Dokumentasi berbagai kegiatan belajar, ibadah, prestasi, serta pengembangan bakat dan karakter siswa MTs Al-Huda Gondang.
             </p>
         </div>
     </section>

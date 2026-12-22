@@ -9,13 +9,13 @@ $totalPages = $data['total_pages'] ?? 1;
 ?>
 
 <main>
-    <section class="page-hero" style="background: linear-gradient(135deg, #0B3D1E 0%, #15803D 100%); color: #fff; padding: 48px 0 40px;">
+    <section class="page-hero-clean">
         <div class="container">
-            <div class="section-label" style="color: #4ADE80; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11.5px; margin-bottom: 8px;">
+            <div class="hero-label">
                 Pusat Informasi &amp; Warta
             </div>
-            <h1 style="color: #ffffff; font-size: 32px; font-weight: 800; margin-bottom: 12px;">Berita Terbaru dari <span style="color: #4ADE80;">Madrasah</span></h1>
-            <p style="color: rgba(255,255,255,.85); max-width: 640px; font-size: 14.5px;">
+            <h1>Berita Terbaru dari <span>Madrasah</span></h1>
+            <p>
                 Dokumentasi kegiatan, prestasi siswa, agenda penting, dan pengumuman resmi MTs Al-Huda Gondang.
             </p>
         </div>

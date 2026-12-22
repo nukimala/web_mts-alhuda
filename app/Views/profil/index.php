@@ -1,4 +1,3 @@
-// Membuka blok kode PHP untuk pemrosesan data dan logika server.
 <?php
 // Memuat berkas pendukung yang diperlukan oleh halaman ini.
 require_once __DIR__ . '/../layouts/header.php';

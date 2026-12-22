@@ -1272,6 +1272,9 @@ button:disabled, [aria-disabled="true"] {
     color: #FFFFFF;
     padding: 48px 0 42px;
     border-bottom: 3px solid #15803D;
+    min-height: 215px;
+    display: flex;
+    align-items: center;
 }
 .page-hero-clean .hero-label {
     color: #4ADE80;
@@ -1523,6 +1526,7 @@ button:disabled, [aria-disabled="true"] {
     }
     .page-hero-clean {
         padding: 36px 0 32px;
+        min-height: auto;
     }
     .visi-v2-card, .misi-v2-card, .doc-card {
         padding: 20px;

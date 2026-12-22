@@ -30,9 +30,7 @@ $ppdbContact = $ppdbContactWa !== '' ? $ppdbContactWa : ($settings['ppdb_contact
             <h1><?= htmlspecialchars($ppdbTitle) ?></h1>
 <!-- Menampilkan teks penjelasan atau deskripsi. -->
             <p>
-<!-- Menampilkan teks atau konten informatif kepada pengguna. -->
-                Selamat datang calon santri MTs Al-Huda Gondang. Kami membuka kesempatan belajar bagi putra-putri lulusan SD/MI untuk menimba ilmu agama dan ilmu pengetahuan umum dalam lingkungan yang asri dan berakhlak mulia.
-<!-- Menutup teks penjelasan atau deskripsi. -->
+                Informasi resmi pendaftaran peserta didik baru MTs Al-Huda Gondang untuk menimba ilmu agama dan pengetahuan umum dalam lingkungan yang asri.
             </p>
 <!-- Menutup wadah elemen tampilan. -->
         </div>
