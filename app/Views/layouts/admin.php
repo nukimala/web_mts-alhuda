@@ -123,5 +123,69 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Konfirmasi Kustom -->
+<div id="adminConfirmModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:9999; place-items:center; padding:16px; backdrop-filter:blur(2px);">
+    <div style="background:#fff; border-radius:14px; border:1px solid #E2E8F0; max-width:400px; width:100%; padding:24px; box-shadow:0 20px 40px rgba(15,23,42,.18);">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="width:38px; height:38px; border-radius:10px; background:#FEF2F2; color:#DC2626; display:grid; place-items:center; flex-shrink:0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6A2 2 0 0 0 22 18L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+            </div>
+            <h3 style="margin:0; font-size:16px; font-weight:800; color:#0F172A;">Konfirmasi Tindakan</h3>
+        </div>
+        <p id="adminConfirmMsg" style="margin:0 0 20px; font-size:14px; color:#475569; line-height:1.55;"></p>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" id="adminConfirmCancel" class="btn btn-outline">Batal</button>
+            <button type="button" id="adminConfirmOk" class="btn btn-primary" style="background:#DC2626; border-color:#DC2626;">Ya, Lanjutkan</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var modal = document.getElementById('adminConfirmModal');
+    var msgEl = document.getElementById('adminConfirmMsg');
+    var okBtn = document.getElementById('adminConfirmOk');
+    var cancelBtn = document.getElementById('adminConfirmCancel');
+    var pendingForm = null;
+
+    document.querySelectorAll('form[onsubmit*="confirm("]').forEach(function(form) {
+        var attr = form.getAttribute('onsubmit') || '';
+        var match = attr.match(/confirm\((['"])(.*?)\1\)/);
+        if (match) {
+            form.dataset.confirmMessage = match[2];
+            form.removeAttribute('onsubmit');
+        }
+    });
+
+    document.addEventListener('submit', function(e) {
+        var form = e.target;
+        if (form && form.dataset && form.dataset.confirmMessage && !form.dataset.confirmed) {
+            e.preventDefault();
+            pendingForm = form;
+            msgEl.textContent = form.dataset.confirmMessage;
+            modal.style.display = 'grid';
+            okBtn.focus();
+        }
+    }, true);
+
+    function closeModal() {
+        modal.style.display = 'none';
+        pendingForm = null;
+    }
+
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) closeModal();
+    });
+    okBtn.addEventListener('click', function() {
+        if (pendingForm) {
+            pendingForm.dataset.confirmed = '1';
+            pendingForm.submit();
+        }
+        closeModal();
+    });
+})();
+</script>
 </body>
 </html>

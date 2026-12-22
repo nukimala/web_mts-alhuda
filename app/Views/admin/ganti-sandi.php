@@ -21,7 +21,7 @@ ob_start();
     </div>
 </div>
 
-<div style="max-width:520px">
+<div>
     <?php if (!empty($data['error'])): ?>
         <div class="notice warn" style="margin-bottom:16px">
             <svg viewBox="0 0 24 24"><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6A2 2 0 0 0 22 18L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
