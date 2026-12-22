@@ -87,7 +87,6 @@ $totalFasilitas = (int) ($data['total_fasilitas'] ?? count($facilities));
                                 <span style="color: <?= $conditionStyle['color'] ?>">
                                     Kondisi: <?= htmlspecialchars(fasilitas_condition_label($facCondition), ENT_QUOTES, 'UTF-8') ?>
                                 </span>
-                                <span>Prioritas #<?= (int) ($fac['sort_order'] ?? 1) ?></span>
                             </div>
                         </div>
                     <?php endforeach; ?>

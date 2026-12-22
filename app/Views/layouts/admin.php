@@ -158,12 +158,26 @@
         }
     });
 
+    // Lacak perubahan isi pada semua form POST di dalam .content
+    document.querySelectorAll('.content form[method="post" i]').forEach(function(form) {
+        if (form.dataset.confirmMessage) return;
+        form.addEventListener('input', function() { form.dataset.dirty = '1'; });
+        form.addEventListener('change', function() { form.dataset.dirty = '1'; });
+    });
+
     document.addEventListener('submit', function(e) {
         var form = e.target;
-        if (form && form.dataset && form.dataset.confirmMessage && !form.dataset.confirmed) {
+        if (!form || form.dataset.confirmed) return;
+
+        var msg = form.dataset.confirmMessage;
+        if (!msg && form.dataset.dirty === '1') {
+            msg = 'Apakah Anda yakin ingin menyimpan perubahan ini?';
+        }
+
+        if (msg) {
             e.preventDefault();
             pendingForm = form;
-            msgEl.textContent = form.dataset.confirmMessage;
+            msgEl.textContent = msg;
             modal.style.display = 'grid';
             okBtn.focus();
         }

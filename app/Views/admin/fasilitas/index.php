@@ -26,13 +26,6 @@ $needRepairFac = (int) ($data['need_repair'] ?? 0);
     </div>
 </div>
 
-<?php if (!empty($data['flash'])): ?>
-    <div class="notice ok">
-        <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
-        <div><?= htmlspecialchars($data['flash'], ENT_QUOTES, 'UTF-8') ?></div>
-    </div>
-<?php endif; ?>
-
 <?php if (!empty($data['error'])): ?>
     <div class="notice warn">
         <svg viewBox="0 0 24 24"><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6A2 2 0 0 0 22 18L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
