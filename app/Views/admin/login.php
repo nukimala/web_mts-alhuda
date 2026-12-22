@@ -54,7 +54,7 @@
 
                     <div class="remember">
                         <label><input type="checkbox" name="remember" value="1"> Ingat saya</label>
-                        <a href="<?= base_url('admin/lupa-sandi') ?>">Lupa kata sandi?</a>
+                        <a href="<?= base_url('admin/lupa-sandi') ?>" onclick="document.getElementById('forgotModal').style.display='grid'; return false;">Lupa kata sandi?</a>
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block">Masuk</button>
@@ -73,6 +73,27 @@
 </div>
 
 <div class="foot-strip">MTS Al-Huda Gondang &middot; Panel Admin</div>
+
+<!-- Modal Lupa Kata Sandi -->
+<div id="forgotModal" onclick="if(event.target===this)this.style.display='none'" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:9999; place-items:center; padding:16px; backdrop-filter:blur(2px);">
+    <div style="background:#fff; border-radius:14px; border:1px solid #E2E8F0; max-width:400px; width:100%; padding:24px; box-shadow:0 20px 40px rgba(15,23,42,.18);">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+            <div style="width:38px; height:38px; border-radius:10px; background:#F0FDF4; color:#15803D; display:grid; place-items:center; flex-shrink:0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            </div>
+            <div>
+                <h3 style="margin:0; font-size:16px; font-weight:800; color:#0F172A;">Lupa Kata Sandi</h3>
+                <p style="margin:0; font-size:12px; color:#64748B;">Portal Resmi MTs Al-Huda Gondang</p>
+            </div>
+        </div>
+        <p style="margin:0 0 20px; font-size:13.5px; color:#475569; line-height:1.6;">
+            Untuk alasan keamanan, pengaturan ulang kata sandi hanya dapat dilakukan oleh <strong>Operator Madrasah</strong>. Silakan hubungi Operator Madrasah melalui menu <strong>Pengguna &amp; Role</strong> untuk mendapatkan kata sandi baru.
+        </p>
+        <button type="button" onclick="document.getElementById('forgotModal').style.display='none'" class="btn btn-primary btn-block">
+            Mengerti
+        </button>
+    </div>
+</div>
 
 <script>
     document.querySelectorAll('[data-toggle]').forEach(function (btn) {

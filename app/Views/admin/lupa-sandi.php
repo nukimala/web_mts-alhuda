@@ -15,7 +15,7 @@
 <body class="auth">
 <div class="login-shell">
     <div class="login-card">
-        <div class="card">
+        <div class="card" style="min-height: 510px;">
             <div class="card-pad">
                 <img class="login-logo" src="<?= base_url('assets/images/LOGO_MTS 1.png') ?>" alt="Logo MTS Al-Huda Gondang">
 
