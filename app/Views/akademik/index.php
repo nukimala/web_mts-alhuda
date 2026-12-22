@@ -590,14 +590,49 @@ $allBoardsJson = json_encode($allClassBoards, JSON_UNESCAPED_UNICODE | JSON_HEX_
     color: var(--ak-muted);
 }
 
+[role="tabpanel"][hidden] {
+    display: none !important;
+}
+
 /* Panel 2: Responsive Semantic Table (`responsive-table` guide) */
 .ak-table-region {
-    overflow: auto;
+    overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     max-inline-size: 100%;
-    max-block-size: min(640px, 80vh);
-    container-type: inline-size;
+    max-height: 480px;
     border: 1px solid var(--ak-line);
     border-radius: 12px;
+}
+
+.ak-day-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ak-day-pill {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--ak-line);
+    background: #FFFFFF;
+    color: var(--ak-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ak-day-pill:hover {
+    border-color: var(--ak-green);
+    color: var(--ak-green-dark);
+}
+
+.ak-day-pill.is-active {
+    background: var(--ak-green-dark);
+    border-color: var(--ak-green-dark);
+    color: #FFFFFF;
 }
 
 .ak-compact-table {
@@ -1188,6 +1223,44 @@ $allBoardsJson = json_encode($allClassBoards, JSON_UNESCAPED_UNICODE | JSON_HEX_
                     <!-- PANEL 2: TABEL RINGKAS RESPONSIF -->
                     <div role="tabpanel" id="panel-table" aria-labelledby="tab-table" hidden="until-found">
                         <div class="ak-panel-inner">
+                            <div class="ak-day-filter" id="akDayFilter" role="group" aria-label="Filter hari jadwal">
+                                <button type="button" class="ak-day-pill is-active" data-day="all" onclick="akFilterDay('all', this)">Semua Hari</button>
+                                <button type="button" class="ak-day-pill" data-day="Senin" onclick="akFilterDay('Senin', this)">Senin</button>
+                                <button type="button" class="ak-day-pill" data-day="Selasa" onclick="akFilterDay('Selasa', this)">Selasa</button>
+                                <button type="button" class="ak-day-pill" data-day="Rabu" onclick="akFilterDay('Rabu', this)">Rabu</button>
+                                <button type="button" class="ak-day-pill" data-day="Kamis" onclick="akFilterDay('Kamis', this)">Kamis</button>
+                                <button type="button" class="ak-day-pill" data-day="Jumat" onclick="akFilterDay('Jumat', this)">Jumat</button>
+                                <button type="button" class="ak-day-pill" data-day="Sabtu" onclick="akFilterDay('Sabtu', this)">Sabtu</button>
+                            </div>
+                            <script>
+                            function akFilterDay(selectedDay, btn) {
+                                var pills = document.querySelectorAll('#akDayFilter .ak-day-pill');
+                                for (var i = 0; i < pills.length; i++) {
+                                    pills[i].classList.remove('is-active');
+                                }
+                                if (btn) {
+                                    btn.classList.add('is-active');
+                                }
+                                var targetDay = (selectedDay || 'all').trim().toLowerCase();
+                                var rows = document.querySelectorAll('#akCompactTbody tr');
+                                for (var j = 0; j < rows.length; j++) {
+                                    var tr = rows[j];
+                                    var rawDay = tr.getAttribute('data-day');
+                                    if (!rawDay) {
+                                        var th = tr.querySelector('th');
+                                        rawDay = th ? th.textContent : '';
+                                    }
+                                    var rowDay = rawDay.trim().toLowerCase();
+                                    var show = (targetDay === 'all' || rowDay === targetDay);
+                                    tr.hidden = !show;
+                                    tr.style.display = show ? '' : 'none';
+                                }
+                                var region = document.querySelector('.ak-table-region');
+                                if (region) {
+                                    region.scrollTop = 0;
+                                }
+                            }
+                            </script>
                             <div tabindex="0" role="region" aria-labelledby="jadwal-table-caption" class="ak-table-region">
                                 <table class="ak-compact-table">
                                     <caption id="jadwal-table-caption">
@@ -1196,7 +1269,7 @@ $allBoardsJson = json_encode($allClassBoards, JSON_UNESCAPED_UNICODE | JSON_HEX_
                                     <thead>
                                         <tr>
                                             <th scope="col" style="width: 110px;">Hari</th>
-                                            <th scope="col" style="width: 155px;">Waktu</th>
+                                            <th scope="col" style="width: 175px;">Waktu</th>
                                             <th scope="col">Mata Pelajaran</th>
                                             <th scope="col">Guru Pengampu</th>
                                             <th scope="col" style="width: 145px;">Ruangan</th>
@@ -1204,9 +1277,9 @@ $allBoardsJson = json_encode($allClassBoards, JSON_UNESCAPED_UNICODE | JSON_HEX_
                                     </thead>
                                     <tbody id="akCompactTbody">
                                         <?php foreach ($flatMergedRows as $row): ?>
-                                            <tr>
+                                            <tr data-day="<?= e($row['day_name']) ?>">
                                                 <th scope="row"><?= e($row['day_name']) ?></th>
-                                                <td><strong><?= e($row['start_label']) ?> - <?= e($row['end_label']) ?> WIB</strong></td>
+                                                <td style="white-space: nowrap;"><strong><?= e($row['start_label']) ?> - <?= e($row['end_label']) ?> WIB</strong></td>
                                                 <td>
                                                     <strong><?= e($row['subject_name']) ?></strong>
                                                     <?php if ($row['category'] !== 'pembiasaan'): ?>
@@ -1589,6 +1662,52 @@ $allBoardsJson = json_encode($allClassBoards, JSON_UNESCAPED_UNICODE | JSON_HEX_
                     activateTab(tab, false);
                 });
             }
+        });
+    }
+
+    var tableRegion = document.querySelector('.ak-table-region');
+    if (tableRegion) {
+        tableRegion.addEventListener('wheel', function (e) {
+            if (tableRegion.scrollHeight <= tableRegion.clientHeight) {
+                return;
+            }
+            var atTop = tableRegion.scrollTop <= 0 && e.deltaY < 0;
+            var atBottom = tableRegion.scrollTop + tableRegion.clientHeight >= tableRegion.scrollHeight - 1 && e.deltaY > 0;
+            if (!atTop && !atBottom) {
+                e.preventDefault();
+                tableRegion.scrollTop += e.deltaY;
+            }
+        }, { passive: false });
+    }
+
+    var dayFilter = document.getElementById('akDayFilter');
+    if (dayFilter) {
+        var dayPills = dayFilter.querySelectorAll('.ak-day-pill');
+        var applyDayFilter = function (selectedDay) {
+            var targetDay = (selectedDay || 'all').trim().toLowerCase();
+            var rows = document.querySelectorAll('#akCompactTbody tr');
+            rows.forEach(function (tr) {
+                var rawDay = tr.getAttribute('data-day');
+                if (!rawDay) {
+                    var th = tr.querySelector('th');
+                    rawDay = th ? th.textContent : '';
+                }
+                var rowDay = rawDay.trim().toLowerCase();
+                var show = (targetDay === 'all' || rowDay === targetDay);
+                tr.hidden = !show;
+                tr.style.display = show ? '' : 'none';
+            });
+            if (tableRegion) {
+                tableRegion.scrollTop = 0;
+            }
+        };
+
+        dayPills.forEach(function (pill) {
+            pill.addEventListener('click', function () {
+                dayPills.forEach(function (p) { p.classList.remove('is-active'); });
+                pill.classList.add('is-active');
+                applyDayFilter(pill.getAttribute('data-day') || 'all');
+            });
         });
     }
 })();
