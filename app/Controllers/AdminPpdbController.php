@@ -119,9 +119,7 @@ class AdminPpdbController
 
 // Menyiapkan query aman yang menerima parameter dari aplikasi.
         $stmt = $pdo->prepare("INSERT INTO pengaturan (setting_key, setting_value, group_name, is_public, created_at, updated_at) 
-// Melanjutkan perintah SQL yang mengakses data PPDB.
                                VALUES (?, ?, 'ppdb', 1, NOW(), NOW()) 
-// Menjalankan instruksi PHP yang mendukung proses PPDB.
                                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()");
 
 // Mengulang data satu per satu untuk diproses atau ditampilkan.

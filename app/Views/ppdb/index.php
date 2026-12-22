@@ -9,8 +9,13 @@ $settings = $data['settings'] ?? [];
 $documents = $data['documents'] ?? [];
 $ppdbTitle = $settings['ppdb_title'] ?? 'Penerimaan Peserta Didik Baru (PPDB)';
 $ppdbStatus = $settings['ppdb_status'] ?? 'Buka';
+$ppdbIsOpen = ($settings['ppdb_is_open'] ?? '1') === '1';
 $ppdbQuota = $settings['ppdb_quota'] ?? '3 Rombel (Rasio Efektif)';
-$ppdbContact = $settings['ppdb_contact'] ?? '(0358) 123456 / 0812-3456-7890';
+$ppdbSchedule = trim((string) ($settings['ppdb_schedule'] ?? ''));
+$ppdbRequirements = trim((string) ($settings['ppdb_requirements'] ?? ''));
+$ppdbContactWa = trim((string) ($settings['ppdb_contact_wa'] ?? ''));
+$ppdbContactEmail = trim((string) ($settings['ppdb_contact_email'] ?? ''));
+$ppdbContact = $ppdbContactWa !== '' ? $ppdbContactWa : ($settings['ppdb_contact'] ?? '(0358) 123456 / 0812-3456-7890');
 ?>
 <!-- Memisahkan elemen tampilan agar susunan kode lebih mudah dibaca. -->
 
@@ -52,9 +57,27 @@ $ppdbContact = $settings['ppdb_contact'] ?? '(0358) 123456 / 0812-3456-7890';
                     </span>
 <!-- Menampilkan teks dengan penekanan tebal. -->
                     <strong style="font-size: 18px; color: #0F172A;">
-                        Pendaftaran Sedang Berlangsung &middot; Kuota: <?= htmlspecialchars($ppdbQuota) ?>
+                        <?= $ppdbIsOpen ? 'Pendaftaran Sedang Berlangsung' : 'Pendaftaran Ditutup' ?> &middot; Kuota: <?= htmlspecialchars($ppdbQuota) ?>
 <!-- Menutup teks yang diberi penekanan tebal. -->
                     </strong>
+                    <?php if ($ppdbSchedule !== ''): ?>
+                        <div style="margin-top: 8px; font-size: 13.5px; color: #475569; line-height: 1.6;">
+                            <?= nl2br(htmlspecialchars($ppdbSchedule)) ?>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($ppdbContactWa !== '' || $ppdbContactEmail !== ''): ?>
+                        <div style="margin-top: 6px; font-size: 13px; color: #334155;">
+                            <?php if ($ppdbContactWa !== ''): ?>
+                                <span>WhatsApp: <strong><?= htmlspecialchars($ppdbContactWa) ?></strong></span>
+                            <?php endif; ?>
+                            <?php if ($ppdbContactWa !== '' && $ppdbContactEmail !== ''): ?>
+                                <span style="margin: 0 6px;">&middot;</span>
+                            <?php endif; ?>
+                            <?php if ($ppdbContactEmail !== ''): ?>
+                                <span>Email: <strong><?= htmlspecialchars($ppdbContactEmail) ?></strong></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
 <!-- Menutup wadah elemen tampilan. -->
                 </div>
 <!-- Membuka wadah untuk mengelompokkan elemen tampilan. -->
@@ -86,19 +109,23 @@ $ppdbContact = $settings['ppdb_contact'] ?? '(0358) 123456 / 0812-3456-7890';
                     </h3>
 <!-- Membuka daftar tanpa urutan. -->
                     <ul style="padding-left: 20px; margin: 0; font-size: 14px; color: #334155; line-height: 1.75;">
-<!-- Menampilkan satu item dalam daftar. -->
-                        <li style="margin-bottom: 8px;">Mengisi formulir pendaftaran resmi madrasah.</li>
-<!-- Menampilkan satu item dalam daftar. -->
-                        <li style="margin-bottom: 8px;">Fotokopi Ijazah / Surat Keterangan Lulus (SKL) SD/MI yang telah dilegalisir (2 lembar).</li>
-<!-- Menampilkan satu item dalam daftar. -->
-                        <li style="margin-bottom: 8px;">Fotokopi Kartu Keluarga (KK) dan Akta Kelahiran calon siswa (2 lembar).</li>
-<!-- Menampilkan satu item dalam daftar. -->
-                        <li style="margin-bottom: 8px;">Fotokopi KTP kedua orang tua / wali santri (2 lembar).</li>
-<!-- Menampilkan satu item dalam daftar. -->
-                        <li style="margin-bottom: 8px;">Pas foto resmi ukuran 3x4 berpakaian rapi (3 lembar).</li>
-<!-- Menampilkan satu item dalam daftar. -->
-                        <li>Fotokopi Kartu Indonesia Pintar (KIP) / PKH bila memiliki.</li>
-<!-- Menutup daftar tanpa urutan. -->
+                        <?php
+                        $reqLines = $ppdbRequirements !== ''
+                            ? array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $ppdbRequirements))))
+                            : [
+                                'Mengisi formulir pendaftaran resmi madrasah.',
+                                'Fotokopi Ijazah / Surat Keterangan Lulus (SKL) SD/MI yang telah dilegalisir (2 lembar).',
+                                'Fotokopi Kartu Keluarga (KK) dan Akta Kelahiran calon siswa (2 lembar).',
+                                'Fotokopi KTP kedua orang tua / wali santri (2 lembar).',
+                                'Pas foto resmi ukuran 3x4 berpakaian rapi (3 lembar).',
+                                'Fotokopi Kartu Indonesia Pintar (KIP) / PKH bila memiliki.',
+                            ];
+                        foreach ($reqLines as $idx => $line):
+                            $cleanLine = preg_replace('/^\d+[\.\)]\s*/', '', $line);
+                            $isLast = $idx === count($reqLines) - 1;
+                        ?>
+                            <li<?= $isLast ? '' : ' style="margin-bottom: 8px;"' ?>><?= htmlspecialchars($cleanLine) ?></li>
+                        <?php endforeach; ?>
                     </ul>
 <!-- Menutup kartu atau artikel informasi. -->
                 </article>
